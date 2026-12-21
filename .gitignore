@@ -1,0 +1,9 @@
+videos/
+.env
+.claude/settings.local.json
+__pycache__/
+.pytest_cache/
+suara.json
+statistik.csv
+node_modules/
+*.skill

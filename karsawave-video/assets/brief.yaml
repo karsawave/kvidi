@@ -1,0 +1,23 @@
+# Salin ke videos/<slug>/brief.yaml. Isi dari bahan nyata, kosongkan yang belum diketahui.
+slug:
+channel: channel_a            # channel_a, channel_b, channel_c
+mode: longform             # longform, shorts, demo
+
+# G0 Nilai
+penonton:                  # siapa, sedang mengalami masalah apa
+alasan_tonton:             # apa yang baru mereka dapat di akhir video
+sumber_uang:               # iklan, affiliate, jasa, produk
+
+# G1 Niche
+kata_kunci:
+autocomplete: tidak        # ya, tidak. Diisi pemilik
+
+# Cerita, dari pengalaman pemilik
+masalah:
+percobaan:
+kendala:
+hasil:
+
+related_video:             # wajib untuk shorts
+kata_diizinkan: []         # kata di kata-kasar.txt yang wajar di video ini, atas persetujuan pemilik
+pelafalan: {}              # contoh: { nginx: "enjin eks" }

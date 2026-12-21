@@ -1,0 +1,130 @@
+<!doctype html>
+<!-- Satu berkas untuk semua template Shorts. render.py mengisi __DATA__, __DURASI__, dan __BAHASA__. Jangan diubah per video. -->
+<html lang="__BAHASA__">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Inter"; src: url("Inter.ttf"); font-weight: 100 900; }
+      @font-face { font-family: "JetBrains Mono"; src: url("JetBrainsMono.ttf"); font-weight: 100 800; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--dasar); color: #f8fafc; font-family: "Inter", sans-serif; }
+      /* Area aman gabungan TikTok, Reels, dan Shorts: y 288 sampai 1248, x 120 sampai 888 (780 di bawah y 840). */
+      #layar { position: absolute; left: 120px; top: 296px; width: 768px; font-weight: 800; font-size: 80px; line-height: 1.08; letter-spacing: -0.02em; }
+      #panggung { position: absolute; left: 0; width: 1080px; overflow: hidden; }
+      #panggung img { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+      #kinetik { position: absolute; left: 120px; top: 296px; width: 660px; height: 760px; display: flex; flex-wrap: wrap; align-content: center; column-gap: 0.26em; font-weight: 800; line-height: 1.06; letter-spacing: -0.02em; }
+      #kinetik span:last-child { color: var(--aksen); }
+      #kode { position: absolute; left: 120px; width: 660px; font-family: "JetBrains Mono", monospace; line-height: 1.55; }
+      #kode div { white-space: pre; padding-left: 20px; border-left: 6px solid transparent; }
+      #kode .sorot { border-left-color: var(--aksen); color: #ffffff; font-weight: 700; }
+      #kode .redup { color: #a3aec0; }
+      #kode .perintah { color: var(--aksen); font-weight: 700; }
+      #akhir { position: absolute; left: 120px; top: 296px; width: 660px; height: 760px; display: flex; flex-direction: column; justify-content: center; gap: 48px; }
+      #akhir .teks { font-weight: 800; font-size: 104px; line-height: 1.05; letter-spacing: -0.02em; }
+      #akhir .kanal { font-size: 44px; font-weight: 600; color: var(--aksen); }
+      .caption { position: absolute; left: 120px; top: 1104px; width: 660px; height: 136px; font-weight: 700; font-size: 48px; line-height: 1.3; white-space: pre-line; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DURASI__" data-width="1080" data-height="1920" data-fps="30"></div>
+    <script>
+      const D = __DATA__;
+      const root = document.getElementById("root");
+      root.style.setProperty("--dasar", D.warna_dasar);
+      root.style.setProperty("--aksen", D.warna_aksen);
+      const tl = gsap.timeline({ paused: true });
+      const buat = (tag, id, induk = root) => {
+        const e = document.createElement(tag);
+        if (id) e.id = id;
+        return induk.appendChild(e);
+      };
+
+      function layar() {
+        if (!D.layar) return 296;
+        const e = buat("div", "layar");
+        e.textContent = D.layar;
+        if (!D.pertama) tl.from(e, { opacity: 0, y: 24, duration: 0.3, ease: "power2.out" }, 0.05);
+        return 296 + e.offsetHeight + 48;
+      }
+
+      const T = {
+        "kinetic-text"() {
+          const e = buat("div", "kinetik");
+          const kata = D.layar.split(/\s+/);
+          const panjang = Math.max(...kata.map((k) => k.length));
+          e.style.fontSize = Math.min(150, Math.floor(660 / (panjang * 0.64))) + "px";
+          kata.forEach((k, i) => {
+            const s = buat("span", "", e);
+            s.textContent = k;
+            // Kata pertama di adegan pembuka langsung terlihat, supaya frame awal tidak kosong.
+            if (!(D.pertama && i === 0)) tl.from(s, { opacity: 0, y: 40, duration: 0.25, ease: "power3.out" }, i * 0.14);
+          });
+        },
+
+        "screenshot-zoom"() {
+          const atas = layar();
+          const tinggi = 1064 - atas;
+          const p = buat("div", "panggung");
+          p.style.top = atas + "px";
+          p.style.height = tinggi + "px";
+          const img = buat("img", "", p);
+          img.dataset.layoutAllowOverflow = "";
+          img.src = D.gambar.src;
+          img.width = D.gambar.w;
+          img.height = D.gambar.h;
+          const muat = (k) => {
+            const s = Math.min(1080 / k.w, tinggi / k.h);
+            return { scale: s, x: (1080 - k.w * s) / 2 - k.x * s, y: (tinggi - k.h * s) / 2 - k.y * s };
+          };
+          const penuh = muat({ x: 0, y: 0, w: D.gambar.w, h: D.gambar.h });
+          gsap.set(img, penuh);
+          if (D.zoom) tl.fromTo(img, penuh, { ...muat(D.zoom), duration: 0.7, ease: "power3.inOut", immediateRender: false }, Math.min(0.5, D.durasi * 0.2));
+        },
+
+        code() { kode(false); },
+        terminal() { kode(true); },
+
+        "end-card"() {
+          const e = buat("div", "akhir");
+          const t = buat("div", "", e);
+          t.className = "teks";
+          t.textContent = D.layar;
+          const k = buat("div", "", e);
+          k.className = "kanal";
+          k.textContent = D.kanal;
+          tl.from(t, { opacity: 0, y: 32, duration: 0.3, ease: "power3.out" }, 0);
+        },
+      };
+
+      function kode(terminal) {
+        const atas = layar();
+        const e = buat("div", "kode");
+        e.style.fontSize = D.ukuran + "px";
+        const adaSorot = D.baris.some((b) => b.sorot);
+        D.baris.forEach((b, i) => {
+          const d = buat("div", "", e);
+          d.textContent = b.teks || " ";
+          const perintah = terminal && /^[$#>] /.test(b.teks);
+          d.className = b.sorot ? "sorot" : perintah ? "perintah" : adaSorot ? "redup" : "";
+          // Terminal muncul baris demi baris, selesai sebelum 60% adegan supaya hasilnya sempat dibaca.
+          if (terminal && i) tl.from(d, { opacity: 0, duration: 0.01 }, (i * D.durasi * 0.6) / D.baris.length);
+        });
+        e.style.top = atas + Math.max(0, (1064 - atas - e.offsetHeight) / 2) + "px";
+      }
+
+      T[D.template]();
+      D.caption.forEach((c) => {
+        const e = buat("div");
+        e.className = "caption clip";
+        e.dataset.start = c.mulai;
+        e.dataset.duration = c.lama;
+        e.textContent = c.teks;
+      });
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>

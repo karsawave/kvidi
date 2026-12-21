@@ -1,0 +1,5 @@
+{
+  "name": "karsawave-engine",
+  "private": true,
+  "dependencies": { "gsap": "3.15.0", "hyperframes": "0.10.54" }
+}
