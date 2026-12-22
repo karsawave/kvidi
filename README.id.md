@@ -1,0 +1,115 @@
+# kvidi
+
+[![check](https://github.com/karsawave/kvidi/actions/workflows/check.yml/badge.svg)](https://github.com/karsawave/kvidi/actions/workflows/check.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[English](README.md) · **Bahasa Indonesia**
+
+kvidi adalah Agent Skill untuk membuat video dari pekerjaan yang benar-benar Anda kerjakan. Skill ini menyusun rencana, menulis naskah, merender Shorts, menyiapkan paket produksi video panjang, dan merekam demo aplikasi web. Proses berhenti kalau ada klaim tanpa bukti, screenshot masih memuat data sensitif, atau naskah belum Anda setujui.
+
+Cocok untuk channel dan topik apa pun. Instruksi, perintah, dan laporannya berbahasa Indonesia. Naskah boleh memakai bahasa lain, tetapi filter kata kasar dan frasa klise baru mencakup Indonesia dan Inggris.
+
+## Isi
+
+- [Yang dihasilkan](#yang-dihasilkan)
+- [Contoh laporan gerbang](#contoh-laporan-gerbang)
+- [Pasang](#pasang)
+- [Kebutuhan](#kebutuhan)
+- [Pemakaian](#pemakaian)
+- [Dokumentasi](#dokumentasi)
+- [Batasan](#batasan)
+- [Berkontribusi](#berkontribusi)
+
+## Yang dihasilkan
+
+| Mode | Hasil |
+|---|---|
+| `shorts` | Video jadi 1080x1920 untuk YouTube Shorts, TikTok, Reels, dan Facebook |
+| `longform` | Paket produksi: naskah dua kolom, shot list, intro, kartu bab, end card, thumbnail, dan metadata. Anda yang merekam dan mengedit |
+| `demo` | Rekaman aplikasi web Anda dalam 1920x1080 dan 1080x1920, dengan isian sensitif ditutup |
+
+## Contoh laporan gerbang
+
+Dari proyek Shorts yang adegan pertamanya tidak punya sumber:
+
+```
+| Gerbang | Hasil |
+|---|---|
+| G0 Nilai | LOLOS |
+| G1 Niche | LOLOS |
+| G2 Bukti | LOLOS |
+| G3 Naskah | LOLOS |
+| G4 Keaslian | GAGAL |
+| G5 Redaksi | belum dicek |
+
+- G4: s01: tidak menunjuk berkas di bukti/ (isi assets atau sumber)
+- G4: s01: ada angka tanpa sumber (berkas bukti atau URL)
+```
+
+## Pasang
+
+### Claude Code (plugin)
+
+```
+/plugin marketplace add karsawave/kvidi
+/plugin install kvidi@kvidi
+```
+
+### Agent lain
+
+Salin `skills/kvidi` ke folder yang dibaca agent Anda, misalnya `~/.agents/skills/`, atau `~/.claude/skills/` untuk Claude Code tanpa plugin:
+
+```bash
+git clone https://github.com/karsawave/kvidi.git
+mkdir -p ~/.agents/skills
+cp -r kvidi/skills/kvidi ~/.agents/skills/
+```
+
+Kalau skill lama `karsawave-video` sudah terpasang, hapus dulu foldernya.
+
+## Kebutuhan
+
+| Untuk | Yang dibutuhkan |
+|---|---|
+| Semua | [uv](https://docs.astral.sh/uv/) dan Python 3.11+ |
+| Render dan cek teknis | ffmpeg dan ffprobe 6+ di `PATH` |
+| Shorts, kartu, dan demo | Node.js 22.19+, lalu sekali saja `npm ci --ignore-scripts --prefix <folder-skill>/engine` |
+| Demo | Chromium: `uv run --with playwright==1.66.1 playwright install chromium` |
+| Narasi buatan | `GEMINI_API_KEY` dari akun berbayar. Naskah dan sampel suara Anda dikirim ke Google |
+| Adegan 3D | Blender 4.2+ |
+
+Dibuat untuk Windows dan Linux.
+
+## Pemakaian
+
+Buka folder tempat Anda menyimpan video, lalu minta ke agent, misalnya:
+
+- "Bikin Shorts dari setup Traefik di folder ini"
+- "Siapkan video panjang tentang migrasi Nextcloud kami"
+- "Rekam demo aplikasi yang jalan di localhost:8080"
+
+Skill menanyakan yang tidak bisa ditemukannya, lalu berhenti menunggu persetujuan Anda untuk naskah, audio, dan pratinjau. Upload selalu Anda lakukan sendiri.
+
+### Dari kwav, di dalam subagent
+
+Plugin ini berisi subagent `kvidi-runner` ([agents/kvidi-runner.md](agents/kvidi-runner.md)). [kwav](https://github.com/karsawave/kwav) memakainya untuk `/kwav video`: output render tidak masuk ke percakapan Anda, dan kwav meminta setiap persetujuan kepada Anda. Kalau Anda menyalin folder skill, salin juga `agents/kvidi-runner.md` ke `~/.claude/agents/`.
+
+## Dokumentasi
+
+1. [Shorts pertama](docs/getting-started/first-short.id.md)
+2. [Profil channel dan tujuan](docs/channels/channel-profile.id.md)
+3. [Spesifikasi](docs/spesifikasi.md), untuk yang mengubah skill
+
+Perubahan tiap versi: [CHANGELOG.md](CHANGELOG.md).
+
+## Batasan
+
+- Tanpa avatar AI, footage buatan AI, pembuatan musik, atau upload otomatis.
+- Video panjang tidak dirender penuh.
+- Lolos gerbang tidak menjamin lolos monetisasi. YouTube yang memutuskan, dan aturannya berubah. Aturan di skill ini dicek 20 Desember 2026.
+
+## Berkontribusi
+
+Aturan kerja dan perintah test ada di [AGENTS.md](AGENTS.md).
+
+kvidi memakai [lisensi MIT](LICENSE). Font Inter dan JetBrains Mono yang dibundel memakai SIL Open Font License. HyperFrames dan GSAP dipasang dari npm dengan lisensinya masing-masing.

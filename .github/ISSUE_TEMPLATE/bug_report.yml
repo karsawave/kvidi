@@ -1,0 +1,32 @@
+name: Bug report
+description: A gate is wrong, a render fails, or the result looks off.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Bahasa Indonesia juga boleh.
+        Remove API keys, personal data, and unpublished scripts from anything you paste.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Command and output
+      description: The command you ran and its JSON output, or the part of build/gate-report.md that is wrong.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and operating system
+      description: "`version` in skills/kvidi/SKILL.md"
+      placeholder: 0.6.0, Windows 11
+    validations:
+      required: true

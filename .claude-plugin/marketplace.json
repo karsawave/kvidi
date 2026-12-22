@@ -1,0 +1,11 @@
+{
+  "name": "kvidi",
+  "owner": { "name": "karsawave" },
+  "plugins": [
+    {
+      "name": "kvidi",
+      "source": "./",
+      "description": "Plan, write, render, and check videos from real work: Shorts, long-form packages, and app demos. Works in Indonesian."
+    }
+  ]
+}

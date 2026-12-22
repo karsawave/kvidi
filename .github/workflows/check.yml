@@ -1,0 +1,44 @@
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Banned typography (em dash, en dash, ellipsis, curly quotes)
+        run: |
+          if grep -rnP '[\x{2014}\x{2013}\x{2026}\x{201C}\x{201D}\x{2018}\x{2019}]' --include='*.md' --include='*.json' --include='*.yaml' --include='*.html' --include='*.py' .; then
+            echo "Banned characters found. See skills/kvidi/references/anti-slop.md."
+            exit 1
+          fi
+
+      - name: plugin.json version matches SKILL.md
+        run: |
+          skill=$(grep -oP 'version: "\K[^"]+' skills/kvidi/SKILL.md)
+          plugin=$(jq -r .version .claude-plugin/plugin.json)
+          echo "SKILL.md $skill, plugin.json $plugin"
+          test "$skill" = "$plugin"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Validate with skills-ref
+        run: |
+          pip install -q "git+https://github.com/agentskills/agentskills.git@83021e2be457a9b6679148719c1f6074f0ad975e#subdirectory=skills-ref"
+          skills-ref validate ./skills/kvidi
+
+      - name: Tests that do not render
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+          pip install -q pytest "pyyaml>=6,<7" "pillow>=10,<14" "playwright==1.66.1"
+          pytest -q -m "not render"

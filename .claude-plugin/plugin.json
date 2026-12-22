@@ -1,0 +1,10 @@
+{
+  "name": "kvidi",
+  "version": "0.6.0",
+  "description": "Plan, write, render, and check videos from real work: Shorts, long-form packages, and app demos. Works in Indonesian.",
+  "author": { "name": "karsawave" },
+  "license": "MIT",
+  "homepage": "https://github.com/karsawave/kvidi",
+  "repository": "github:karsawave/kvidi",
+  "keywords": ["video", "youtube", "shorts", "storyboard", "tts", "demo"]
+}

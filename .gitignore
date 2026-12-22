@@ -7,3 +7,8 @@ suara.json
 statistik.csv
 node_modules/
 *.skill
+
+# profil channel pribadi, contohnya di skills/kvidi/assets/channels.json
+/channels.json
+/published.json
+dist/

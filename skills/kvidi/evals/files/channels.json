@@ -1,0 +1,15 @@
+{
+  "utama": "homelab",
+  "channels": {
+    "homelab": {
+      "nama": "Homelab Contoh",
+      "handle": null,
+      "bahasa": "id",
+      "niche": "Self-hosting di rumah",
+      "warna_dasar": "#0F172A",
+      "warna_aksen": "#22D3EE",
+      "suara": ["rekaman", "tts"],
+      "gameplay": false
+    }
+  }
+}

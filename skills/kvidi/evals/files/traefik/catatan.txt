@@ -1,0 +1,3 @@
+Awalnya jellyfin.home.example selalu 404.
+Label traefik.enable=true belum dipasang, padahal exposedbydefault=false.
+Setelah label ditambah dan container dibuat ulang, halaman Jellyfin terbuka.

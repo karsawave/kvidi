@@ -1,0 +1,22 @@
+[
+  { "query": "bikinin shorts dari screenshot dashboard grafana yg kemarin, buat channel homelab-ku", "should_trigger": true },
+  { "query": "Tolong susun naskah dan shot list video profil bengkel kayu kami, sekitar 5 menit, untuk dipasang di website.", "should_trigger": true },
+  { "query": "bikin konten dari project ini", "should_trigger": true },
+  { "query": "hook videoku kok lemah ya, penonton pada kabur di detik ke-4. benerin naskah di videos/pihole-dns/naskah.md", "should_trigger": true },
+  { "query": "Rekam demo aplikasi koperasi di D:/kerja/koperasi, versi mendatar dan vertikal, aplikasinya jalan di localhost:8080", "should_trigger": true },
+  { "query": "Buatkan judul, deskripsi, chapter, dan tag buat video resep rendang yang baru selesai kuedit", "should_trigger": true },
+  { "query": "jam tonton channel-ku baru 1200, masih kurang berapa buat masuk YPP?", "should_trigger": true },
+  { "query": "mau bahas game indie ini di channel gaming-ku, niche-nya masih sepi atau udah dikuasai channel gede?", "should_trigger": true },
+  { "query": "thumbnail video homelab ini teksnya nggak kebaca di HP, ganti dong", "should_trigger": true },
+  { "query": "Reels sama TikTok-nya sekalian, caption dibedain, ambil dari video Traefik kemarin", "should_trigger": true },
+  { "query": "Buat 20 klip stock footage hujan di jendela untuk Adobe Stock beserta keyword-nya", "should_trigger": false },
+  { "query": "Tulis artikel blog 1500 kata tentang cara pasang Traefik di homelab", "should_trigger": false },
+  { "query": "Kompres rekaman-zoom.mp4 ini pakai ffmpeg sampai di bawah 25 MB", "should_trigger": false },
+  { "query": "Tambahkan pemutar video YouTube responsif ke halaman landing Next.js ini", "should_trigger": false },
+  { "query": "Ambil screenshot tiap langkah login untuk buku panduan pengguna aplikasi koperasi", "should_trigger": false },
+  { "query": "Transkrip rekaman rapat ini lalu ringkas keputusannya", "should_trigger": false },
+  { "query": "Buat slide presentasi demo produk untuk rapat klien hari Senin", "should_trigger": false },
+  { "query": "docker compose traefik-ku 404 terus, tolong cek label-nya", "should_trigger": false },
+  { "query": "Tulis script Python yang mengunduh daftar video channel lewat YouTube Data API", "should_trigger": false },
+  { "query": "Tolong audit SEO dan kesiapan AI search website karsawave", "should_trigger": false }
+]

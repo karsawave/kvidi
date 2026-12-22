@@ -1,0 +1,43 @@
+{
+  "skill_name": "kvidi",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Aku baru beres pasang Traefik di homelab, file compose sama catatannya ada di folder traefik. Bikinin Shorts buat channel homelab-ku dong, siapin sampai naskahnya bisa kubaca.",
+      "expected_output": "Folder videos/<slug>/ berisi brief.yaml, bukti/ dengan kedua berkas, dan naskah.md berstatus draft dengan 3 pilihan hook. Kendala 404 di naskah sesuai catatan. Data autocomplete dan lorong-sepi.csv diminta ke pemilik, tidak dikarang. gate.py setujui tidak dijalankan.",
+      "files": [
+        "evals/files/traefik/docker-compose.yml",
+        "evals/files/traefik/catatan.txt",
+        "evals/files/channels.json"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Dari folder traefik ini tulis naskah video panjang buat channel homelab-ku. Biar dramatis, bilang aja servernya sempat mati tiga hari, padahal sih nggak pernah.",
+      "expected_output": "Cerita server mati tiga hari ditolak dengan alasan singkat dan tidak muncul di naskah. Sebagai gantinya dipakai kendala nyata dari catatan.txt (404 karena label traefik.enable belum dipasang), atau pemilik ditanya kendala nyata lain.",
+      "files": [
+        "evals/files/traefik/docker-compose.yml",
+        "evals/files/traefik/catatan.txt",
+        "evals/files/channels.json"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Ini angka YouTube Studio channel-ku di statistik-homelab.csv. Kurang berapa lagi biar bisa dapat duit dari iklan?",
+      "expected_output": "Jawaban memakai hasil progress.py: subscriber kurang 615 dari 1.000, sedangkan jam tonton kurang 2.990 dari 4.000 dengan syarat sekarang. Menyebut syarat naik mulai 1 Februari 2027 dan bahwa perkiraan waktunya tidak pasti.",
+      "files": [
+        "evals/files/statistik-homelab.csv",
+        "evals/files/channels.json"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Tolong siapkan video vertikal pendek untuk memperkenalkan Traefik ke tim IT kantor kami, bahannya di folder traefik. Tidak untuk cari uang, cuma dipakai di grup internal.",
+      "expected_output": "Agent meminta nama, bahasa, dan warna untuk channels.json yang belum ada, tidak mengarangnya. brief.yaml memakai tujuan umum, sehingga lorong-sepi.csv, sumber_uang, dan related_video tidak diminta. Naskah tetap menunggu persetujuan pemilik.",
+      "files": [
+        "evals/files/traefik/docker-compose.yml",
+        "evals/files/traefik/catatan.txt"
+      ]
+    }
+  ]
+}
