@@ -1,11 +1,11 @@
-# kvidi
+# kvidi · Karsa Wave Video
 
 [![check](https://github.com/karsawave/kvidi/actions/workflows/check.yml/badge.svg)](https://github.com/karsawave/kvidi/actions/workflows/check.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [English](README.md) · **Bahasa Indonesia**
 
-kvidi adalah Agent Skill untuk membuat video dari pekerjaan yang benar-benar Anda kerjakan. Skill ini menyusun rencana, menulis naskah, merender Shorts, menyiapkan paket produksi video panjang, dan merekam demo aplikasi web. Proses berhenti kalau ada klaim tanpa bukti, screenshot masih memuat data sensitif, atau naskah belum Anda setujui.
+kvidi (Karsa Wave Video) adalah Agent Skill untuk membuat video dari pekerjaan yang benar-benar Anda kerjakan. Skill ini menyusun rencana, menulis naskah, merender Shorts, menyiapkan paket produksi video panjang, dan merekam demo aplikasi web. Proses berhenti kalau ada klaim tanpa bukti, screenshot masih memuat data sensitif, atau naskah belum Anda setujui.
 
 Cocok untuk channel dan topik apa pun. Instruksi, perintah, dan laporannya berbahasa Indonesia. Naskah boleh memakai bahasa lain, tetapi filter kata kasar dan frasa klise baru mencakup Indonesia dan Inggris.
 
@@ -98,7 +98,7 @@ Plugin ini berisi subagent `kvidi-runner` ([agents/kvidi-runner.md](agents/kvidi
 
 1. [Shorts pertama](docs/getting-started/first-short.id.md)
 2. [Profil channel dan tujuan](docs/channels/channel-profile.id.md)
-3. [Spesifikasi](docs/spesifikasi.md), untuk yang mengubah skill
+3. [Spesifikasi](docs/specification.id.md), untuk yang mengubah skill
 
 Perubahan tiap versi: [CHANGELOG.md](CHANGELOG.md).
 

@@ -1,4 +1,6 @@
-# Spesifikasi kvidi
+# Spesifikasi kvidi · Karsa Wave Video
+
+[English](specification.md) · **Bahasa Indonesia**
 
 Dokumen kerja untuk pengembang skill. Panduan pemakaian ada di [README](../README.id.md).
 

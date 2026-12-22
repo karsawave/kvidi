@@ -1,11 +1,11 @@
-# kvidi
+# kvidi · Karsa Wave Video
 
 [![check](https://github.com/karsawave/kvidi/actions/workflows/check.yml/badge.svg)](https://github.com/karsawave/kvidi/actions/workflows/check.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **English** · [Bahasa Indonesia](README.id.md)
 
-kvidi is an Agent Skill that helps you make videos from work you actually did. It plans the video, writes the script, renders Shorts, prepares a production package for long videos, and records demos of web apps. Gates stop the process when a claim has no evidence, a screenshot still shows sensitive data, or you have not approved the script.
+kvidi (Karsa Wave Video) is an Agent Skill that helps you make videos from work you actually did. It plans the video, writes the script, renders Shorts, prepares a production package for long videos, and records demos of web apps. Gates stop the process when a claim has no evidence, a screenshot still shows sensitive data, or you have not approved the script.
 
 It fits any channel or topic. The skill's instructions, commands, and reports are in Indonesian. Scripts can be written in another language, but the profanity and cliche filters only cover Indonesian and English.
 
@@ -100,7 +100,7 @@ The plugin includes the `kvidi-runner` subagent ([agents/kvidi-runner.md](agents
 
 1. [Your first Shorts](docs/getting-started/first-short.md)
 2. [Channel profile and purpose](docs/channels/channel-profile.md)
-3. [Specification](docs/spesifikasi.md) (Indonesian), for people who change the skill
+3. [Specification](docs/specification.md), for people who change the skill
 
 Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
@@ -112,6 +112,6 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
 ## Contributing
 
-Read [AGENTS.md](AGENTS.md) for the working rules and test commands (in Indonesian).
+Read [AGENTS.md](AGENTS.md) for the working rules and test commands.
 
 kvidi is released under the [MIT license](LICENSE). The bundled Inter and JetBrains Mono fonts use the SIL Open Font License. HyperFrames and GSAP are installed from npm under their own licenses.

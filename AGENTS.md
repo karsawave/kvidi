@@ -1,37 +1,37 @@
 # AGENTS.md
 
-Repo ini berisi satu Agent Skill: `skills/kvidi/`. Untuk membuat video, ikuti [SKILL.md](skills/kvidi/SKILL.md)-nya. Aturan di bawah berlaku untuk mengubah skill itu sendiri.
+This repo is one Agent Skill: `skills/kvidi/`. To make a video, follow its [SKILL.md](skills/kvidi/SKILL.md). The rules below are for changing the skill itself.
 
-## Cara kerja
+## How to work
 
-1. Baca [docs/spesifikasi.md](docs/spesifikasi.md) sebelum menulis kode.
-2. Ajukan rencana arsitektur per fase (alur data, struktur file, dampak, edge case). Tunggu kata **APPROVED** sebelum menulis kode.
-3. Kerjakan satu fase sampai selesai beserta test-nya, baru lanjut ke fase berikutnya.
-4. Jangan menghapus atau melewati test yang gagal. Perbaiki akar masalahnya.
-5. Setelah tiap fase, beri ringkasan: alasan teknis, lalu risiko yang perlu dicek manual.
-6. Kalau ada spesifikasi yang ambigu, tanya dulu. Jangan berasumsi.
+1. Read [docs/specification.md](docs/specification.md) before writing code.
+2. Propose an architecture plan per phase (data flow, file structure, impact, edge cases). Wait for the word **APPROVED** before writing code.
+3. Finish one phase, including its tests, before starting the next.
+4. Do not delete or skip a failing test. Fix the root cause.
+5. After each phase, give a summary: the technical reasons, then the risks to check by hand.
+6. If a specification is ambiguous, ask first. Do not assume.
 
-## Aturan repo
+## Repo rules
 
-- Isi skill berbahasa Indonesia, dan `SKILL.md` di bawah 500 baris. Skill ini umum: jangan menulis nama channel, brand, atau pemilik tertentu di dalamnya.
-- `agents/kvidi-runner.md` dipakai kwav untuk `/kwav video`. Kalau format ringkasan atau statusnya berubah, sesuaikan juga "Video delegation" di SKILL.md kwav. Runner tidak pernah menyetujui sendiri.
-- Dokumen pengguna berpasangan: `nama.md` (Inggris) dan `nama.id.md` (Indonesia). `docs/spesifikasi.md` hanya bahasa Indonesia.
-- Tanpa em dash, en dash, karakter elipsis, atau kutip melengkung di mana pun. CI gagal kalau ada.
-- Perubahan yang terasa oleh pengguna dicatat di `## Unreleased` pada `CHANGELOG.md`.
-- `channels.json` di root adalah profil pribadi dan tidak ikut ke git.
+- The skill content is Indonesian, and `SKILL.md` stays under 500 lines. The skill is general: do not write the name of a specific channel, brand, or owner in it.
+- kwav uses `agents/kvidi-runner.md` for `/kwav video`. If its summary format or statuses change, also update "Video delegation" in kwav's SKILL.md. The runner never approves anything itself.
+- Docs come in pairs: `name.md` (English) and `name.id.md` (Indonesian). Change both. `AGENTS.md`, `CLAUDE.md`, and `CHANGELOG.md` are English only.
+- No em dash, en dash, ellipsis character, or curly quotes anywhere (CI fails on them).
+- User-visible changes go under `## Unreleased` in `CHANGELOG.md`.
+- `channels.json` in the root is a private profile and is not in git.
 
-## Test
+## Tests
 
 ```
 uv run --no-project --with pytest --with "pyyaml<7" --with "pillow<14" --with playwright==1.66.1 pytest -m "not render"
 ```
 
-Tanpa `-m "not render"`, test ikut merender video sungguhan. Itu butuh `npm ci --ignore-scripts --prefix skills/kvidi/engine`, ffmpeg, dan Chromium Playwright. Jalankan versi lengkap setelah mengubah `render.py`, `demo_capture.py`, `scene3d.py`, atau template, karena CI tidak merender.
+Without `-m "not render"`, the tests also render real videos. That needs `npm ci --ignore-scripts --prefix skills/kvidi/engine`, ffmpeg, and Playwright's Chromium. Run the full version after changing `render.py`, `demo_capture.py`, `scene3d.py`, or a template, because CI does not render.
 
-## Rilis
+## Releases
 
-Hanya saat diminta.
+Only when asked.
 
-1. Naikkan versi di `skills/kvidi/SKILL.md` (frontmatter dan bagian "Status alat") dan `.claude-plugin/plugin.json`.
-2. Ganti `## Unreleased` di `CHANGELOG.md` menjadi `## kvidi X.Y.Z · YYYY-MM-DD`.
-3. Commit `Release X.Y.Z`, tag `vX.Y.Z`, lalu push keduanya. Workflow `release` membuat `kvidi.skill` dan menerbitkannya.
+1. Bump the version in `skills/kvidi/SKILL.md` (frontmatter and the "Status alat" section) and `.claude-plugin/plugin.json`.
+2. Rename `## Unreleased` in `CHANGELOG.md` to `## kvidi X.Y.Z · YYYY-MM-DD`.
+3. Commit `Release X.Y.Z`, tag `vX.Y.Z`, then push both. The `release` workflow builds `kvidi.skill` and publishes it.

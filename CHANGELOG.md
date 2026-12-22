@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- kvidi stands for Karsa Wave Video; the full name is in the skill title, description, and docs
+- `AGENTS.md` is English, and the specification is available in English (`docs/specification.md`) and Indonesian (`docs/specification.id.md`)
+- Social preview image for the repository (`.github/social-preview.png`)
 - **Breaking:** the skill is now `kvidi` (was `karsawave-video`) and lives in `skills/kvidi/`. Remove the old folder and install again
 - **Breaking:** channel profiles are read from `channels.json` next to `videos/`, not from the skill. Copy `skills/kvidi/assets/channels.json` to start
 - Works for any channel and topic. `tujuan: umum` in `brief.yaml` drops the niche test, `sumber_uang`, and `related_video`; the default stays `monetisasi`

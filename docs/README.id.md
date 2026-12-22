@@ -6,4 +6,4 @@
 |---|---|
 | [Shorts pertama](getting-started/first-short.id.md) | susunan folder, persetujuan, dan letak video jadi |
 | [Profil channel dan tujuan](channels/channel-profile.id.md) | `channels.json`, dan kapan memakai `monetisasi` atau `umum` |
-| [Spesifikasi](spesifikasi.md) | gerbang, format file, dan render, untuk yang mengubah skill |
+| [Spesifikasi](specification.id.md) | gerbang, format file, dan render, untuk yang mengubah skill |
