@@ -25,6 +25,7 @@ Cocok untuk channel dan topik apa pun. Instruksi, perintah, dan laporannya berba
 | Mode | Hasil |
 |---|---|
 | `shorts` | Video jadi 1080x1920 untuk YouTube Shorts, TikTok, Reels, dan Facebook |
+| `shorts` dengan `simulasi-2d` | Simulasi dan grafik 2D di dalam Shorts: gerak dari rumus, banyak titik bergerak, atau CSV Anda sendiri. Rumus diuji dengan nilai yang sudah diketahui dan diberi label simulasi |
 | `longform` | Paket produksi: naskah dua kolom, shot list, intro, kartu bab, end card, thumbnail, dan metadata. Anda yang merekam dan mengedit |
 | `demo` | Rekaman aplikasi web Anda dalam 1920x1080 dan 1080x1920, dengan isian sensitif ditutup |
 

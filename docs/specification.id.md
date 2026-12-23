@@ -98,7 +98,7 @@ Sumber lengkapnya ada di `references/monetisasi.md`, `references/niche.md`, `ref
 - Tiap angka di naskah punya sumber: file bukti atau URL.
 - Teks layar maksimal 6 kata dan tidak menyalin narasi. Caption dikecualikan.
 - Pembuka tanpa salam, logo, atau basa-basi.
-- Adegan `kinetic-text` dan 3D maksimal separuh dari semua adegan, kecuali mode demo.
+- Adegan `kinetic-text`, 3D, dan `simulasi-2d` maksimal separuh dari semua adegan, kecuali mode demo.
 - Topik umum atau kumpulan fakta diubah dulu menjadi hal yang diuji, diukur, atau dikerjakan pemilik. Bagian ini dikerjakan agent, tidak diperiksa skrip.
 
 Peringatan (tidak menggagalkan): layar diam terlalu lama, durasi adegan seragam, template sama 3 kali berturut-turut, urutan template sama persis dengan salah satu dari 3 video terakhir di `published.json`, tempo bicara terlalu cepat, narasi tanpa jeda, volume terlalu datar. G3 juga memperingatkan pola "bukan X tapi Y", tiga serangkai, dan panjang kalimat yang seragam.
@@ -113,6 +113,7 @@ skills/kvidi/
     monetisasi.md         aturan monetisasi YouTube, satu-satunya sumber
     platform.md           syarat monetisasi dan paket untuk TikTok, Instagram, Facebook
     shorts.md             struktur naskah Shorts dan format naskah.md
+    simulasi.md           isian simulasi-2d dan aturan kejujurannya
     storyboard.md         isian storyboard.json yang diperiksa gerbang
     longform.md           naskah AV dua kolom, chapter, shot list
     demo.md               cara membaca repo dan menyusun demo.yaml
@@ -142,6 +143,7 @@ skills/kvidi/
     progress.py           sisa target monetisasi (Fase 4)
     demo_capture.py       demo.yaml ke rekaman app (Fase 5)
     scene3d.py            JSON ke klip Blender (Fase 6)
+    simulasi.py           hitungan simulasi-2d
     package.py            naskah AV, shot list, dan checklist upload (Fase 4)
   evals/
     evals.json            uji hasil dengan dan tanpa skill (Fase 7)
@@ -272,6 +274,15 @@ steps:
 - Maksimal 6 detik per adegan, ditolak sejak `render.py audio`. Label `alur-3d` dan `angka-3d` harus disebut di narasi atau layar, dan `angka-3d` wajib punya `sumber` (G4).
 - Render sekitar 25 detik per 2,5 detik klip di CPU. Hasilnya di-cache seperti adegan lain.
 
+## Simulasi 2D
+
+- Satu template, `simulasi-2d`, dengan tiga jenis: `gerak` (rumus terhadap waktu), `sebaran` (model `difusi`, `menular`, `antrean`), dan `grafik` (rumus atau CSV). Hanya untuk Shorts.
+- `simulasi.py` menghitung 300 langkah tetap, jadi hasilnya tidak bergantung pada durasi narasi. `shorts.html` hanya menggambar.
+- Rumus diurai dengan `ast` dan daftar fungsi yang diizinkan, tanpa `eval`.
+- G4 mewajibkan `sumber`, `penyederhanaan`, dan `uji` dengan nilai yang sudah diketahui (toleransi sekitar 1%). Layar selalu menampilkan "Simulasi, <penyederhanaan>" atau "Data hasil ukur".
+- Simulasi tidak dihitung sebagai bukti. Grafik yang semua garisnya dari CSV pemilik dihitung sebagai bukti.
+- Model acak memakai `benih` tetap. `simulasi.py hitung` menampilkan kisaran hasil dari 10 benih.
+
 ## Paket Video Panjang
 
 Isi `out/`:
@@ -328,9 +339,10 @@ Isi `out/`:
 - G1: data lolos, gugur, gugur mengalahkan lolos, baris kurang dari 10, autocomplete tidak
 - G2: folder bukti kosong
 - G3: status belum approved, naskah berubah setelah disetujui
-- G4: kemiripan di atas 0,6, ada em dash, en dash, atau elipsis, ada kata kasar, Shorts tanpa related_video, mode tanpa suara di luar mode demo, adegan tanpa bukti, angka tanpa sumber, teks layar lebih dari 6 kata, lebih dari separuh adegan hanya teks atau 3D, urutan template berulang, channel gameplay memakai TTS, tujuan umum tanpa related_video tetap lolos
+- G4: kemiripan di atas 0,6, ada em dash, en dash, atau elipsis, ada kata kasar, Shorts tanpa related_video, mode tanpa suara di luar mode demo, adegan tanpa bukti, angka tanpa sumber, teks layar lebih dari 6 kata, lebih dari separuh adegan hanya teks, 3D, atau simulasi, urutan template berulang, channel gameplay memakai TTS, tujuan umum tanpa related_video tetap lolos
 - G5: gambar tanpa `aman: true`, selector redaksi tidak ditemukan di halaman
 - G6: resolusi salah, durasi lebih dari 58 detik, loudness di luar toleransi, thumbnail 2 MB atau lebih, chapter tidak dimulai dari 00:00, caption dengan lebih dari 3 hashtag
+- Simulasi: rumus berbahaya ditolak, hasil sesuai teori (parabola, rugi ruang bebas, difusi, antrean M/M/c), rumus tanpa uji, CSV rusak
 - Render: file audio hilang, file audio rusak, aset gambar hilang, ffmpeg gagal di tengah (tidak ada file mp4 parsial yang tersisa)
 - Demo: elemen tidak ditemukan dalam batas waktu, environment variable kredensial kosong
 

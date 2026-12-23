@@ -25,6 +25,8 @@
       #akhir { position: absolute; left: 120px; top: 296px; width: 660px; height: 760px; display: flex; flex-direction: column; justify-content: center; gap: 48px; }
       #akhir .teks { font-weight: 800; font-size: 104px; line-height: 1.05; letter-spacing: -0.02em; }
       #akhir .kanal { font-size: 44px; font-weight: 600; color: var(--aksen); }
+      #simulasi { position: absolute; left: 120px; overflow: visible; font-weight: 600; font-size: 30px; fill: #f8fafc; }
+      #catatan { position: absolute; left: 120px; top: 980px; width: 660px; height: 84px; font-size: 30px; line-height: 1.35; font-weight: 500; color: #a3aec0; }
       .caption { position: absolute; left: 120px; top: 1104px; width: 660px; height: 136px; font-weight: 700; font-size: 48px; line-height: 1.3; white-space: pre-line; }
     </style>
   </head>
@@ -49,6 +51,129 @@
         if (!D.pertama) tl.from(e, { opacity: 0, y: 24, duration: 0.3, ease: "power2.out" }, 0.05);
         return 296 + e.offsetHeight + 48;
       }
+
+      // ---------- simulasi-2d: angkanya sudah dihitung simulasi.py, di sini hanya digambar ----------
+      const unsur = (tag, sifat, induk) => {
+        const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+        for (const k in sifat) e.setAttribute(k, sifat[k]);
+        return induk.appendChild(e);
+      };
+      const tulis = (induk, x, y, isi, sifat = {}) => {
+        const e = unsur("text", { x, y, ...sifat }, induk);
+        e.textContent = isi;
+        return e;
+      };
+      const WARNA = [D.warna_aksen, "#f8fafc", "#a3aec0"];
+      const angka = (v) => {
+        const b = Math.abs(v);
+        return v.toLocaleString(document.documentElement.lang, b && b < 1 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: b >= 100 ? 0 : b >= 10 ? 1 : 2 });
+      };
+      // Skala x dan y sama, supaya bentuk lintasan tidak gepeng.
+      const muatKotak = ([x0, y0, x1, y1], kiri, atas, lebar, tinggi) => {
+        const k = Math.min(lebar / (x1 - x0 || 1e-9), tinggi / (y1 - y0 || 1e-9));
+        const dx = kiri + (lebar - (x1 - x0) * k) / 2, dy = atas + (tinggi - (y1 - y0) * k) / 2;
+        return { k, x: (v) => dx + (v - x0) * k, y: (v) => dy + (y1 - v) * k };
+      };
+
+      const SIM = {
+        grafik(svg, tinggi, S) {
+          const atas = 44 * S.garis.length + 60, bawah = tinggi - 84, kiri = 96;
+          const [x0, x1] = [S.tik_x[0], S.tik_x.at(-1)], [y0, y1] = [S.tik_y[0], S.tik_y.at(-1)];
+          const X = (v) => kiri + ((v - x0) / (x1 - x0)) * (640 - kiri), Y = (v) => bawah - ((v - y0) / (y1 - y0)) * (bawah - atas);
+          S.tik_y.forEach((v) => {
+            unsur("line", { x1: kiri, x2: 640, y1: Y(v), y2: Y(v), stroke: "#f8fafc", "stroke-opacity": 0.18, "stroke-width": 2 }, svg);
+            tulis(svg, kiri - 14, Y(v) + 10, angka(v), { "text-anchor": "end", "font-size": 28 });
+          });
+          S.tik_x.forEach((v) => tulis(svg, X(v), bawah + 36, angka(v), { "text-anchor": "middle", "font-size": 28 }));
+          tulis(svg, 0, atas - 24, S.sumbu.y, { "font-size": 28, fill: "#a3aec0" });
+          tulis(svg, 640, bawah + 76, S.sumbu.x, { "font-size": 28, fill: "#a3aec0", "text-anchor": "end" });
+          const penanda = S.penanda.map((p, i) => {
+            const g = unsur("g", {}, svg);
+            unsur("line", { x1: X(p.x), x2: X(p.x), y1: atas, y2: bawah, stroke: "#f8fafc", "stroke-width": 6, "stroke-opacity": 0.55 }, g);
+            const t = tulis(g, X(p.x) + 12, atas + 30 + i * 36, p.label, { "font-size": 28 });
+            if (X(p.x) + 12 + t.getComputedTextLength() > 660) { t.setAttribute("x", X(p.x) - 12); t.setAttribute("text-anchor", "end"); }
+            return { x: p.x, g };
+          });
+          const garis = S.garis.map((r, i) => {
+            const gaya = { stroke: WARNA[i], "stroke-width": 7, fill: "none", "stroke-linejoin": "round", ...(r.rumus ? { "stroke-dasharray": "18 12" } : {}) };
+            unsur("line", { x1: 0, x2: 56, y1: 44 * i + 20, y2: 44 * i + 20, ...gaya }, svg);
+            tulis(svg, 72, 44 * i + 30, r.label);
+            const nilai = tulis(svg, 640, 44 * i + 30, "", { "text-anchor": "end", "font-weight": 800 });
+            return { r, nilai, e: unsur("polyline", gaya, svg), ujung: unsur("circle", { r: 11, fill: WARNA[i] }, svg) };
+          });
+          return (p) => {
+            const kini = S.x[0] + (S.x[1] - S.x[0]) * p + 1e-9;
+            penanda.forEach((q) => q.g.setAttribute("opacity", kini >= q.x ? 1 : 0));
+            garis.forEach(({ r, nilai, e, ujung }) => {
+              const t = r.titik.filter((q) => q[0] <= kini);
+              const lanjut = r.titik[t.length], akhir = t.at(-1);
+              // Garis tumbuh halus di antara dua titik data, tetapi angka yang ditulis selalu titik yang ada.
+              const jalan = lanjut && akhir ? [...t, akhir.map((a, k) => a + (lanjut[k] - a) * ((kini - akhir[0]) / (lanjut[0] - akhir[0] || 1)))] : t;
+              e.setAttribute("points", jalan.map((q) => `${X(q[0])},${Y(q[1])}`).join(" "));
+              const u = jalan.at(-1);
+              ujung.setAttribute("opacity", u ? 1 : 0);
+              if (u) { ujung.setAttribute("cx", X(u[0])); ujung.setAttribute("cy", Y(u[1])); }
+              nilai.textContent = akhir ? angka(akhir[1]) : "";
+            });
+          };
+        },
+
+        gerak(svg, tinggi, S) {
+          const m = muatKotak(S.kotak, 40, 100, 580, tinggi - 180);
+          const waktu = tulis(svg, 0, 30, "", { "font-weight": 800 });
+          if (S.tanah) unsur("line", { x1: 0, x2: 660, y1: m.y(0), y2: m.y(0), stroke: "#f8fafc", "stroke-opacity": 0.4, "stroke-width": 4 }, svg);
+          const panjang = S.skala * m.k;
+          unsur("path", { d: `M0 ${tinggi - 34}v14h${panjang}v-14`, stroke: "#a3aec0", "stroke-width": 4, fill: "none" }, svg);
+          tulis(svg, panjang + 16, tinggi - 16, `${angka(S.skala)} ${S.satuan}`, { "font-size": 28, fill: "#a3aec0" });
+          const benda = S.benda.map((b, i) => ({
+            b,
+            jejak: unsur("polyline", { stroke: WARNA[i], "stroke-width": 5, "stroke-opacity": 0.55, fill: "none" }, svg),
+            bola: unsur("circle", { r: 18, fill: WARNA[i] }, svg),
+            nama: tulis(svg, 0, 0, b.label, { "text-anchor": "middle", stroke: D.warna_dasar, "stroke-width": 10, "paint-order": "stroke", "stroke-linejoin": "round" }),
+          }));
+          return (p) => {
+            const n = Math.round(p * (S.benda[0].jejak.length - 1));
+            waktu.textContent = `${angka((S.selama * n) / (S.benda[0].jejak.length - 1))} ${S.waktu}`;
+            benda.forEach(({ b, jejak, bola, nama }) => {
+              const [x, y] = [m.x(b.jejak[n][0]), m.y(b.jejak[n][1])];
+              jejak.setAttribute("points", b.jejak.slice(0, n + 1).map((q) => `${m.x(q[0])},${m.y(q[1])}`).join(" "));
+              bola.setAttribute("cx", x);
+              bola.setAttribute("cy", y);
+              const separuh = nama.getComputedTextLength() / 2;
+              nama.setAttribute("x", Math.max(separuh, Math.min(660 - separuh, x)));
+              nama.setAttribute("y", y - 32);
+            });
+          };
+        },
+
+        sebaran(svg, tinggi, S) {
+          const m = muatKotak(S.kotak, 12, 116, 636, tinggi - 132);
+          const [x0, y0, x1, y1] = S.kotak;
+          const hitung = tulis(svg, 0, 30, "", { "font-weight": 800 });
+          const waktu = tulis(svg, 660, 30, "", { "text-anchor": "end", fill: "#a3aec0" });
+          const warna = S.nama_warna.length ? [WARNA[2], WARNA[0], WARNA[1]] : [WARNA[0]];
+          let kiri = 0;
+          S.nama_warna.forEach((nama, i) => {
+            unsur("circle", { cx: kiri + 10, cy: 72, r: 10, fill: warna[i] }, svg);
+            kiri += 30 + tulis(svg, kiri + 30, 82, nama, { "font-size": 28 }).getComputedTextLength() + 28;
+          });
+          unsur("rect", { x: m.x(x0) - 9, y: m.y(y1) - 9, width: (x1 - x0) * m.k + 18, height: (y1 - y0) * m.k + 18, fill: "#f8fafc", "fill-opacity": 0.07 }, svg);
+          (S.loket || []).forEach(([x, y]) => unsur("rect", { x: m.x(x) - 26, y: m.y(y) - 26, width: 52, height: 52, rx: 8, fill: "#f8fafc", "fill-opacity": 0.25 }, svg));
+          const titik = S.bingkai[0].map(() => unsur("circle", { r: 9 }, svg));
+          return (p) => {
+            const n = Math.round(p * (S.bingkai.length - 1));
+            hitung.textContent = `${S.nama}: ${angka(S.hitung[n])} ${S.satuan}`.trim();
+            waktu.textContent = `${angka((S.selama * n) / (S.bingkai.length - 1))} ${S.waktu}`;
+            S.bingkai[n].forEach(([x, y, w], i) => {
+              const luar = w < 0 || x < x0 || x > x1 || y < y0 || y > y1;
+              titik[i].setAttribute("opacity", luar ? 0 : 1);
+              titik[i].setAttribute("cx", m.x(x));
+              titik[i].setAttribute("cy", m.y(y));
+              titik[i].setAttribute("fill", warna[Math.max(0, w)]);
+            });
+          };
+        },
+      };
 
       const T = {
         "kinetic-text"() {
@@ -82,6 +207,21 @@
           const penuh = muat({ x: 0, y: 0, w: D.gambar.w, h: D.gambar.h });
           gsap.set(img, penuh);
           if (D.zoom) tl.fromTo(img, penuh, { ...muat(D.zoom), duration: 0.7, ease: "power3.inOut", immediateRender: false }, Math.min(0.5, D.durasi * 0.2));
+        },
+
+        "simulasi-2d"() {
+          const atas = layar();
+          const S = D.sim;
+          const tinggi = 956 - atas;
+          const svg = unsur("svg", { id: "simulasi", width: 660, height: tinggi, viewBox: `0 0 660 ${tinggi}` }, root);
+          svg.style.top = atas + "px";
+          buat("div", "catatan").textContent = S.catatan;
+          const gambar = SIM[S.jenis](svg, tinggi, S);
+          // Lewat setter, bukan onUpdate: saat HyperFrames melompat ke satu waktu, GSAP tidak memanggil onUpdate.
+          let maju = 0;
+          gambar(0);
+          const jalan = { get p() { return maju; }, set p(v) { maju = v; gambar(v); } };
+          tl.to(jalan, { p: 1, duration: D.durasi * 0.85, ease: "none" }, 0);
         },
 
         code() { kode(false); },

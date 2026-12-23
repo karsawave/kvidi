@@ -25,7 +25,7 @@ Profil ada di `channels.json`, di folder kerja yang juga berisi `videos/`. Kalau
 
 ## Status alat
 
-Versi 0.6.0 bisa membuat Shorts, paket video panjang, demo aplikasi, dan adegan 3D (`judul-3d`, `alur-3d`, `angka-3d`). 3D hanya lewat template itu: isi parameternya di storyboard, jangan menulis kode Blender atau mesin render pengganti.
+Versi 0.6.0 bisa membuat Shorts, paket video panjang, demo aplikasi, dan adegan 3D (`judul-3d`, `alur-3d`, `angka-3d`). Shorts juga bisa memakai `simulasi-2d`: gerak dari rumus, sebaran banyak titik, dan grafik dari rumus atau CSV (`references/simulasi.md`). 3D hanya lewat template itu: isi parameternya di storyboard, jangan menulis kode Blender atau mesin render pengganti.
 
 ```
 uv run scripts/gate.py cek videos/<slug> --sampai G2      # G0 sampai G5, hentikan di gerbang yang dibutuhkan
@@ -37,6 +37,7 @@ uv run scripts/render.py penuh videos/<slug>              # out/*.mp4
 uv run scripts/demo_capture.py rekam videos/<slug>        # demo: setelah --tahap demo (dan P1 kalau bernarasi), lalu P2
 uv run scripts/demo_capture.py penuh videos/<slug>        # demo: out/demo.mp4 dan out/demo-vertikal.mp4
 uv run scripts/render.py kartu videos/<slug>              # longform: intro, chapter, end card, lower third, klip 3d-<id>
+uv run scripts/simulasi.py hitung videos/<slug> s03       # angka hasil simulasi-2d untuk naskah
 uv run scripts/scene3d.py cek                             # Blender 4.2+ terpasang
 uv run scripts/scene3d.py render videos/<slug> s03        # lihat satu adegan 3D tanpa suara, build/3d-s03.mp4
 uv run scripts/package.py videos/<slug>                   # checklist, dan untuk longform naskah AV serta shot list
@@ -89,7 +90,7 @@ Gerbang yang gagal menghentikan alur. Perbaiki penyebabnya di bahan atau naskah,
 | G1 Niche | Uji Lorong Sepi lolos. Dilewati untuk `umum` |
 | G2 Bukti | `bukti/` berisi minimal satu hasil kerja pemilik |
 | G3 Naskah | Pemilik menyetujui naskah |
-| G4 Keaslian | Lolos `references/anti-slop.md` dan butir **[gerbang]** di `references/monetisasi.md`. Bandingkan judul dan outline dengan `published.json`. Adegan teks dan 3D maksimal separuh (kecuali demo) |
+| G4 Keaslian | Lolos `references/anti-slop.md` dan butir **[gerbang]** di `references/monetisasi.md`. Bandingkan judul dan outline dengan `published.json`. Adegan teks, 3D, dan simulasi maksimal separuh (kecuali demo) |
 | G5 Redaksi | Tiap gambar sudah dilihat, data sensitif masuk `redact`, dan `aman: true` |
 | P1, P2 | Pemilik menyetujui audio, lalu pratinjau |
 | G6 Teknis | Resolusi, durasi, loudness, metadata, dan caption sesuai batas |
@@ -107,6 +108,7 @@ Gerbang yang gagal menghentikan alur. Perbaiki penyebabnya di bahan atau naskah,
 - **Musik YouTube Audio Library hanya untuk versi YouTube.** Versi platform lain tanpa musik.
 - **Shorts maksimal 58 detik.** Untuk `monetisasi`, `related_video` wajib diisi.
 - **Upload dilakukan pemilik.** Skill hanya menyiapkan paketnya.
+- **Simulasi bukan bukti.** Label "Simulasi" selalu tampil, rumusnya punya sumber dan `uji`, dan hasilnya tidak diceritakan sebagai kejadian nyata.
 - **Lolos filter frasa belum berarti tidak generik.** Skrip hanya mengenali kata. Uji naskah dan uji ganti gambar dikerjakan agent.
 
 ## Hemat token

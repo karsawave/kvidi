@@ -34,9 +34,10 @@
 | `related_video` | URL video panjang YouTube. Wajib untuk Shorts bertujuan `monetisasi` |
 | `format` | Sama dengan `mode` di `brief.yaml` |
 | `judul`, `outline` | Dibandingkan dengan `published.json` supaya konsep tidak berulang |
-| `template` | `kinetic-text`, `screenshot-zoom`, `code`, `terminal`, `rekam`, `demo-clip`, 3D: `judul-3d`, `alur-3d`, `angka-3d`, atau kemasan: `title`, `chapter-card`, `lower-third`, `end-card` |
+| `template` | `kinetic-text`, `screenshot-zoom`, `code`, `terminal`, `rekam`, `demo-clip`, 3D: `judul-3d`, `alur-3d`, `angka-3d`, 2D: `simulasi-2d`, atau kemasan: `title`, `chapter-card`, `lower-third`, `end-card` |
 | `label` | Untuk `alur-3d`: 3 sampai 6 nama kotak berurutan, maksimal 16 karakter, tiap kata harus ada di `text` atau `layar` adegan itu |
 | `batang` | Untuk `angka-3d`: 2 sampai 4 `{"label": "Sebelum", "nilai": 45, "teks": "45 dtk"}`. Batang terakhir berwarna aksen. Wajib punya `sumber` |
+| `simulasi` | Untuk `simulasi-2d`, lihat `references/simulasi.md`. Wajib punya `sumber`, kecuali grafik dari CSV pemilik |
 | `baris`, `sorot` | Untuk `code` dan `terminal`: `baris` berisi `[awal, akhir]` (maksimal 14 baris, 40 kolom), `sorot` berisi nomor baris. Baris terminal berawalan `$ ` tampil sebagai perintah |
 | `visual`, `setup` | Untuk `rekam` di video panjang, lihat `references/longform.md` |
 | `thumbnail` | Di tingkat atas: `{"aset": "bukti/x.png", "teks": "Tanpa nomor port", "redact": [], "aman": true, "zoom": {...}}`. Teks maksimal 4 kata, `zoom` opsional |
@@ -60,5 +61,5 @@
 - Adegan pertama bukan kartu kemasan.
 - `kinetic-text` dan `end-card` wajib punya `layar`. `screenshot-zoom`, `code`, dan `terminal` wajib punya satu berkas di `assets`.
 - `music` (opsional, di tingkat atas) menunjuk berkas di `music/`. Hasilnya dua video: versi YouTube bermusik dan versi tanpa musik untuk platform lain.
-- Yang sudah bisa dirender: `kinetic-text`, `screenshot-zoom`, `code`, `terminal`, `end-card`, dan ketiga template 3D untuk Shorts, serta semua kemasan dan template 3D untuk video panjang.
+- Yang sudah bisa dirender: `kinetic-text`, `screenshot-zoom`, `code`, `terminal`, `end-card`, `simulasi-2d`, dan ketiga template 3D untuk Shorts, serta semua kemasan dan template 3D untuk video panjang.
 - Berkas teks yang tampil di layar dan berisi password, token, atau email ditolak. Buat salinan di `bukti/` dengan nilai `<disembunyikan>`.

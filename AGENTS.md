@@ -27,7 +27,7 @@ This repo is one Agent Skill: `skills/kvidi/`. To make a video, follow its [SKIL
 uv run --no-project --with pytest --with "pyyaml<7" --with "pillow<14" --with playwright==1.66.1 pytest -m "not render"
 ```
 
-Without `-m "not render"`, the tests also render real videos. That needs `npm ci --ignore-scripts --prefix skills/kvidi/engine`, ffmpeg, and Playwright's Chromium. Run the full version after changing `render.py`, `demo_capture.py`, `scene3d.py`, or a template, because CI does not render.
+Without `-m "not render"`, the tests also render real videos. That needs `npm ci --ignore-scripts --prefix skills/kvidi/engine`, ffmpeg, and Playwright's Chromium. Run the full version after changing `render.py`, `demo_capture.py`, `scene3d.py`, `simulasi.py`, or a template, because CI does not render.
 
 ## Releases
 

@@ -20,7 +20,9 @@ Pilih template dari buktinya:
 | Perintah dan jawabannya | `terminal` |
 | Perbandingan angka yang punya sumber | `angka-3d` |
 | Alur yang tidak bisa difoto | `alur-3d` |
-| Tidak ada gambar yang lebih jujur daripada kalimatnya | `kinetic-text`, paling banyak separuh adegan bersama 3D |
+| Deret angka dari CSV pemilik | `simulasi-2d` jenis `grafik` |
+| Gerak atau sebaran yang tidak bisa direkam | `simulasi-2d`, lihat `references/simulasi.md` |
+| Tidak ada gambar yang lebih jujur daripada kalimatnya | `kinetic-text`, paling banyak separuh adegan bersama 3D dan simulasi |
 
 ## Susunan
 

@@ -25,6 +25,7 @@ It fits any channel or topic. The skill's instructions, commands, and reports ar
 | Mode | Result |
 |---|---|
 | `shorts` | A finished 1080x1920 video for YouTube Shorts, TikTok, Reels, and Facebook |
+| `shorts` with `simulasi-2d` | 2D simulations and charts inside a Shorts: motion from formulas, many moving points, or your own CSV. Formulas are tested against known values and labelled as a simulation |
 | `longform` | A production package: two-column script, shot list, intro, chapter cards, end card, thumbnail, and metadata. You record and edit |
 | `demo` | A recording of your web app in 1920x1080 and 1080x1920, with sensitive fields covered |
 

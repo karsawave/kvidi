@@ -9,9 +9,11 @@ Dikerjakan setelah `gate.py cek --sampai G3` hanya menyisakan "belum disetujui",
 ## Yang diperiksa
 
 1. **Cocokkan klaim.** Buka berkas bukti untuk tiap angka, nama, urutan kejadian, dan sebab akibat. Baca isinya, jangan percaya nama berkas. Lihat juga gambarnya.
+   Untuk simulasi, cocokkan juga angka di narasi dengan `simulasi` di storyboard kalau sudah ada, dan pastikan tidak diceritakan sebagai kejadian nyata.
 2. **Baca sebagai orang asing.** Baca dari atas satu kali, tanpa membaca ulang. Catat kalimat pertama yang membuat ingin menggeser layar, dan istilah pertama yang tidak dimengerti penonton di `brief.yaml`.
 3. **Cek janji.** Tunjuk adegan yang menjawab hook. Kalau jawabannya datang sebelum ada alasan untuk menunggu, atau tidak pernah datang, catat.
 4. **Cari bagian yang bisa ditulis siapa saja.** Pakai uji tukar channel dan uji pendapat di `references/anti-slop.md`. `pendapat` di `brief.yaml` harus terdengar di naskah.
+5. **Kalau penonton menirunya.** Hanya untuk video yang langkahnya bisa ditiru. Perintah, konfigurasi, dan urutan langkah sama dengan yang ada di bukti. Versi atau kondisi yang memengaruhi hasil disebut. Langkah yang bisa menghapus data, membuka akses, atau membahayakan diberi peringatan. Hasil dari satu percobaan tidak disebut berlaku umum.
 
 ## Hasil
 
@@ -25,7 +27,7 @@ Tidak bisa dicek: s05, sumbernya URL
 Kalimat terkuat: s03
 ```
 
-- `salah`: bertentangan dengan bukti, atau tidak ada buktinya sama sekali.
+- `salah`: bertentangan dengan bukti, tidak ada buktinya sama sekali, atau membahayakan penonton yang menirunya tanpa peringatan.
 - `saran`: soal kejelasan, ritme, atau bagian yang umum. Maksimal 5, yang paling merugikan dulu.
 - Tidak ada masalah berarti tulis "Tidak ada temuan". Jangan mencari-cari temuan supaya terlihat teliti.
 

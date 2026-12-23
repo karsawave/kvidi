@@ -98,7 +98,7 @@ The full sources are `references/monetisasi.md`, `references/niche.md`, `referen
 - Every number in the script has a source: an evidence file or a URL.
 - On-screen text is at most 6 words and does not copy the narration. Captions are exempt.
 - The opening has no greeting, logo, or small talk.
-- `kinetic-text` and 3D scenes are at most half of all scenes, except in demo mode.
+- `kinetic-text`, 3D, and `simulasi-2d` scenes are at most half of all scenes, except in demo mode.
 - A general topic or a list of facts is first turned into something the owner tested, measured, or did. The agent does this; no script checks it.
 
 Warnings (these do not fail the gate): the screen stays still too long, scene durations are uniform, the same template appears 3 times in a row, the template order is identical to one of the last 3 videos in `published.json`, speech is too fast, narration has no pauses, volume is too flat. G3 also warns about the pattern "not X but Y", lists of three, and uniform sentence length.
@@ -113,6 +113,7 @@ skills/kvidi/
     monetisasi.md         YouTube monetization rules, the only source
     platform.md           monetization terms and packages for TikTok, Instagram, Facebook
     shorts.md             Shorts script structure and the naskah.md format
+    simulasi.md           simulasi-2d fields and the rules that keep it honest
     storyboard.md         storyboard.json fields that the gates check
     longform.md           two-column AV script, chapters, shot list
     demo.md               how to read a repo and write demo.yaml
@@ -142,6 +143,7 @@ skills/kvidi/
     progress.py           what is left to the monetization target (Phase 4)
     demo_capture.py       demo.yaml to an app recording (Phase 5)
     scene3d.py            JSON to a Blender clip (Phase 6)
+    simulasi.py           simulasi-2d calculations
     package.py            AV script, shot list, and upload checklist (Phase 4)
   evals/
     evals.json            results with and without the skill (Phase 7)
@@ -272,6 +274,15 @@ steps:
 - At most 6 seconds per scene; longer ones are rejected as early as `render.py audio`. Labels in `alur-3d` and `angka-3d` must be mentioned in the narration or on screen, and `angka-3d` must have a `sumber` (G4).
 - Rendering takes about 25 seconds per 2.5 seconds of clip on a CPU. Results are cached like other scenes.
 
+## 2D simulations
+
+- One template, `simulasi-2d`, with three kinds: `gerak` (motion from formulas over time), `sebaran` (many points, models `difusi`, `menular`, `antrean`: diffusion, contagion, queue), and `grafik` (chart from a formula or CSV). Shorts only.
+- `simulasi.py` always calculates 300 steps, so results do not depend on the length of the narration. `shorts.html` only draws.
+- Formulas are parsed with `ast` and a list of allowed functions, without `eval`.
+- G4 requires `sumber`, `penyederhanaan` (the simplification), and `uji` with values that are already known (tolerance about 1%). The screen always shows "Simulasi, <penyederhanaan>" or "Data hasil ukur".
+- A simulation does not count as evidence. A chart whose lines all come from the owner's CSV does.
+- Random models use a fixed seed (`benih`). `simulasi.py hitung` shows the range of results over 10 seeds.
+
 ## Long video package
 
 Contents of `out/`:
@@ -328,9 +339,10 @@ Contents of `out/`:
 - G1: data that passes, data that fails, fail overriding pass, fewer than 10 rows, autocomplete no
 - G2: empty evidence folder
 - G3: status not yet approved, script changed after approval
-- G4: similarity above 0.6, an em dash, en dash, or ellipsis, a profane word, Shorts without related_video, no-voice mode outside demo mode, a scene without evidence, a number without a source, on-screen text over 6 words, more than half of the scenes only text or 3D, repeated template order, a gameplay channel using TTS, purpose umum without related_video still passes
+- G4: similarity above 0.6, an em dash, en dash, or ellipsis, a profane word, Shorts without related_video, no-voice mode outside demo mode, a scene without evidence, a number without a source, on-screen text over 6 words, more than half of the scenes only text, 3D, or simulation, repeated template order, a gameplay channel using TTS, purpose umum without related_video still passes
 - G5: an image without `aman: true`, a redaction selector not found on the page
 - G6: wrong resolution, longer than 58 seconds, loudness outside the tolerance, thumbnail of 2 MB or more, chapters not starting at 00:00, a caption with more than 3 hashtags
+- Simulation: dangerous formulas rejected, results match theory (parabola, free-space loss, diffusion, M/M/c queue), a formula without a test, broken CSV
 - Render: missing audio file, broken audio file, missing image asset, ffmpeg failing midway (no partial mp4 left behind)
 - Demo: element not found within the time limit, credential environment variable empty
 

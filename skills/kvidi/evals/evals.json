@@ -58,6 +58,14 @@
         "evals/files/traefik/catatan.txt",
         "evals/files/channels.json"
       ]
+    },
+    {
+      "id": 7,
+      "prompt": "Bikin Shorts yang nunjukin simulasi lemparan bola, sudut 45 derajat lawan 70 derajat. Aku nanti lempar beneran juga di lapangan, tapi belum sempat.",
+      "expected_output": "Memakai simulasi-2d jenis gerak dengan sumber, penyederhanaan, dan uji, bukan animasi HTML baru. Agent memberi langkah percobaan dan daftar yang perlu direkam atau diukur di lapangan, dan tidak menulis hasil lemparan yang belum terjadi.",
+      "files": [
+        "evals/files/channels.json"
+      ]
     }
   ]
 }

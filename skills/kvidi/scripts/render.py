@@ -32,14 +32,15 @@ from dataclasses import dataclass
 from PIL import Image, ImageDraw
 
 import scene3d
-from gate import REF, Gagal, baca, baca_brief, baca_json, baca_storyboard, kata, profil, wajib_lolos
+import simulasi
+from gate import REF, SIMULASI, Gagal, baca, baca_brief, baca_json, baca_storyboard, kata, profil, wajib_lolos
 from validate import jalankan, loudness, probe
 
 SKILL = REF.parent
 ENGINE = SKILL / "engine/node_modules"
 FPS = 30
 MAKS_DETIK = 57.9  # batas 58 dikurangi bantalan akhir AAC
-TEMPLATE = {"kinetic-text", "screenshot-zoom", "code", "terminal", "end-card"} | scene3d.TEMPLATE3D
+TEMPLATE = {"kinetic-text", "screenshot-zoom", "code", "terminal", "end-card", SIMULASI} | scene3d.TEMPLATE3D
 KARTU = {"title": ("intro", 3), "chapter-card": ("chapter", 3), "end-card": ("end-card", 20), "lower-third": ("lower-third", 5)}
 PASANG = f"mesin render belum dipasang, jalankan: npm ci --ignore-scripts --prefix {SKILL / 'engine'}"
 LANGKAH = 0.02  # detik per jendela analisis suara
@@ -326,6 +327,8 @@ def tulis_proyek(d, a, pertama, channel, folder):
         data |= siapkan_gambar(d / s["assets"][0], s.get("redact"), s.get("zoom"), folder)
     elif template in {"code", "terminal"}:
         data |= siapkan_kode(d, s)
+    elif template == SIMULASI:
+        data["sim"] = simulasi.hitung(d, s)[0]
     isi_template("shorts.html", data, a["frame"], channel, folder)
     return len(teks) + len(data["layar"]) + sum(len(b["teks"]) for b in data.get("baris", []))
 

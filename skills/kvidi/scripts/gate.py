@@ -27,7 +27,8 @@ from PIL import Image
 REF = pathlib.Path(__file__).resolve().parents[1] / "references"
 KEMASAN = {"title", "chapter-card", "lower-third", "end-card"}
 TEMPLATE3D = {"judul-3d", "alur-3d", "angka-3d"}  # dirender oleh scene3d.py
-TANPA_BUKTI = KEMASAN | TEMPLATE3D
+SIMULASI = "simulasi-2d"  # dihitung oleh simulasi.py
+TANPA_BUKTI = KEMASAN | TEMPLATE3D | {SIMULASI}
 CERITA = ("kendala", "hasil", "pendapat")  # tanpa ini naskah bisa ditulis siapa saja
 SUMBER_UANG = {"iklan", "affiliate", "jasa", "produk"}
 MODE = {"shorts", "longform", "demo"}
@@ -454,7 +455,7 @@ def g4(d):
 
     c = profil(d, b)
     suara_boleh = c["suara"]
-    berturut = 0
+    berturut, data_ukur = 0, []  # data_ukur: satu per adegan simulasi, True kalau grafiknya dari CSV pemilik
     for n, s in enumerate(scenes):
         i, teks, layar = str(s.get("id")), str(s.get("text") or ""), str(s.get("layar") or "")
         template, suara = str(s.get("template")), s.get("suara")
@@ -481,6 +482,13 @@ def g4(d):
             from scene3d import periksa  # di dalam fungsi: scene3d juga mengimpor gate
             for pesan in periksa(s):
                 salah(pesan)
+
+        if template == SIMULASI:
+            import simulasi  # di dalam fungsi: simulasi juga mengimpor gate
+            if mode != "shorts":
+                salah(f"{i}: {SIMULASI} baru tersedia untuk shorts")
+            h.gagal += simulasi.periksa(d, s) + periksa_teks(simulasi.teks_tampil(s), f"{i} simulasi", h.peringatan, izin)
+            data_ukur.append(simulasi.dari_data(s))
 
         aset, sumber = s.get("assets") or [], s.get("sumber") or []
         bersumber = any(f.startswith(("http://", "https://")) or di_bukti(d, f) for f in aset + sumber)
@@ -511,11 +519,11 @@ def g4(d):
         salah("pembuka memakai salam, mulai dari masalah atau hasil")
     if str(scenes[0].get("template")) in KEMASAN:
         salah("pembuka memakai kartu kemasan, mulai dari bukti atau teks hook")
-    if all(str(s.get("template")) in TANPA_BUKTI for s in scenes):
+    if all(str(s.get("template")) in TANPA_BUKTI for s in scenes) and not any(data_ukur):
         salah("semua adegan hanya kemasan, isi utama harus hasil kerja pemilik")
-    teks_saja = sum(str(s.get("template")) in TEMPLATE3D | {"kinetic-text"} for s in scenes)
+    teks_saja = sum(str(s.get("template")) in TEMPLATE3D | {"kinetic-text", SIMULASI} for s in scenes) - sum(data_ukur)
     if mode != "demo" and teks_saja * 2 > len(scenes):
-        salah(f"{teks_saja} dari {len(scenes)} adegan hanya teks atau 3D, maksimal separuh. Tambah adegan yang memperlihatkan bukti")
+        salah(f"{teks_saja} dari {len(scenes)} adegan hanya teks, 3D, atau simulasi, maksimal separuh. Tambah adegan yang memperlihatkan bukti")
     if len(scenes) > 2 and not any("[jeda" in a.get("narasi", "") for a in naskah.values()):
         h.peringatan.append("narasi tanpa satu pun [jeda], kemungkinan terdengar datar")
     return h

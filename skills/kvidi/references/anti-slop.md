@@ -13,6 +13,7 @@ Topik umum seperti "5 fakta unik tentang WiFi" tidak langsung dikerjakan. Ubah d
 | "Fakta unik tentang WiFi" | "WiFi saya di balik satu, dua, dan tiga tembok" |
 | "Tips memilih SSD" | "SSD dan hard disk saya menyalin folder yang sama" |
 
+- Topik sains yang tidak bisa direkam boleh dijelaskan dengan simulasi (`references/simulasi.md`), tetap berpasangan dengan percobaan atau hasil ukur pemilik.
 - Pengetahuan umum dipakai untuk menjelaskan hasil itu, dengan sumber primer (dokumentasi resmi, makalah, atau data asli), bukan artikel rangkuman.
 - Kalau pemilik belum punya buktinya, tulis langkah percobaan yang bisa ia kerjakan dan apa yang perlu direkam. Jangan menulis hasilnya sebelum percobaannya dilakukan.
 
