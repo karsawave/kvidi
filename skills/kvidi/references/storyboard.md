@@ -44,7 +44,7 @@
 | `zoom` | Bagian gambar yang dibesarkan, dalam piksel gambar asli |
 | `jeda_setelah` | 0,1 bersambung, 0,3 normal, 0,6 sampai 1,0 sebelum hasil |
 | `durasi` | Hanya untuk kartu tanpa narasi, dalam detik |
-| `suara` | `rekaman` atau `tts`. `tanpa` hanya untuk mode demo dan wajib punya `layar` |
+| `suara` | `rekaman` atau `tts`. `tanpa` hanya untuk mode demo dan tutorial, dan wajib punya `layar` |
 | `text`, `layar` | Sama dengan `narasi` dan `layar` di naskah yang disetujui |
 | `assets` | Yang tampil di layar, harus dari `bukti/` |
 | `sumber` | Berkas `bukti/` atau URL yang membenarkan kalimat tanpa ditampilkan. URL wajib tercatat di `referensi.md` |
@@ -58,8 +58,8 @@
   - `angka-3d`: batang yang tumbuh beserta angkanya.
   - Di video panjang, `alur-3d` dan `angka-3d` menjadi `out/3d-<id>.mp4` (lama dari `durasi`, bawaan 5 detik) untuk disisipkan pemilik.
   - Contoh: `{"id": "s03", "template": "alur-3d", "suara": "tts", "text": "Browser ke Traefik, lalu ke app.", "layar": "", "label": ["Browser", "Traefik", "App"]}`
-- Adegan pertama bukan kartu kemasan.
+- Adegan pertama bukan kartu kemasan, kecuali di mode tutorial. Tutorial hanya memakai `demo-clip` dan `chapter-card`.
 - `kinetic-text` dan `end-card` wajib punya `layar`. `screenshot-zoom`, `code`, dan `terminal` wajib punya satu berkas di `assets`.
 - `music` (opsional, di tingkat atas) menunjuk berkas di `music/`. Hasilnya dua video: versi YouTube bermusik dan versi tanpa musik untuk platform lain.
 - Yang sudah bisa dirender: `kinetic-text`, `screenshot-zoom`, `code`, `terminal`, `end-card`, `simulasi-2d`, dan ketiga template 3D untuk Shorts, serta semua kemasan dan template 3D untuk video panjang.
-- Berkas teks yang tampil di layar dan berisi password, token, atau email ditolak. Buat salinan di `bukti/` dengan nilai `<disembunyikan>`.
+- Berkas teks yang tampil di layar dan berisi password, token, email, atau data pribadi lain (nomor HP, NIK, NPWP, nomor kartu, IP publik) ditolak. Buat salinan di `bukti/` dengan nilai `<disembunyikan>`.

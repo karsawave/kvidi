@@ -19,9 +19,10 @@ import sys
 
 from PIL import Image
 
-from gate import Gagal, Hasil, baca, baca_brief, baca_storyboard, daftar, izin_kata, kata, periksa_teks, url_storyboard
+from gate import REKAM_APP, Gagal, Hasil, baca, baca_brief, baca_storyboard, daftar, izin_kata, kata, periksa_teks, url_storyboard
 
 KARTU = {"intro": ("maksimal", 5), "chapter": ("tepat", 3), "end-card": ("tepat", 20)}
+MAKS_TUTORIAL = 300  # detik. Lebih panjang dari ini, pecah per pekerjaan
 AFFILIATE = re.compile(
     r"https?://\S*(shopee\.|shope\.ee|tokopedia\.link|amzn\.to|amazon\.\S+[?&]tag=|[?&](ref|aff|aff_id|affiliate)=)", re.I)
 WAKTU = re.compile(r"(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\s+\S")
@@ -57,7 +58,7 @@ def cek_video(f, mode, boleh_diam):
     salah = []
     jenis = next((k for k in KARTU if re.fullmatch(rf"{k}(-\d+)?", f.stem)), None)
     ukuran = (v["width"], v["height"])
-    boleh = [(1920, 1080)] if jenis or mode == "longform" else [(1080, 1920)]
+    boleh = [(1920, 1080)] if jenis or mode in {"longform", "tutorial"} else [(1080, 1920)]
     if mode == "demo" and not jenis:
         boleh.append((1920, 1080))
     if ukuran not in boleh:
@@ -73,6 +74,8 @@ def cek_video(f, mode, boleh_diam):
         return [f"{f.name}: {s}" for s in salah]
     if ukuran[1] > ukuran[0] and detik > 58:
         salah.append(f"durasi {detik:.2f}, maksimal 58 detik")
+    if mode == "tutorial" and detik > MAKS_TUTORIAL + 0.1:
+        salah.append(f"durasi {detik:.0f} detik, maksimal {MAKS_TUTORIAL}")
     if not a:
         if not boleh_diam:
             salah.append("tidak punya audio")
@@ -181,7 +184,7 @@ def periksa(d):
         brief = baca_brief(d)
         mode = brief.get("mode")
         scenes = baca_storyboard(d)["scenes"]
-        boleh_diam = mode == "demo" and all(s.get("suara") == "tanpa" for s in scenes)
+        boleh_diam = mode in REKAM_APP and all(s.get("suara") == "tanpa" for s in scenes)
     except Gagal as e:
         return Hasil([str(e)])
 

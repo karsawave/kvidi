@@ -53,10 +53,16 @@ def test_caption_batas_dan_waktu():
 
 
 def test_redaksi_dibakar_ke_gambar(p, tmp_path):
-    Image.new("RGB", (800, 600), "white").save(p.dir / "bukti/dashboard.png")
-    data = render.siapkan_gambar(p.dir / "bukti/dashboard.png", [{"x": 10, "y": 10, "w": 50, "h": 20}], None, tmp_path)
-    with Image.open(tmp_path / data["gambar"]["src"]) as im:
-        assert im.getpixel((30, 20)) == (0, 0, 0) and im.getpixel((200, 200)) == (255, 255, 255)
+    hasil = []
+    for isi in ("white", "red"):  # isi di balik kotaknya berbeda, buramnya harus persis sama
+        asli = Image.new("RGB", (800, 600), "white")
+        asli.paste(isi, (10, 10, 60, 30))
+        asli.save(p.dir / "bukti/dashboard.png")
+        data = render.siapkan_gambar(p.dir / "bukti/dashboard.png", [{"x": 10, "y": 10, "w": 50, "h": 20}], None, tmp_path)
+        with Image.open(tmp_path / data["gambar"]["src"]) as im:
+            hasil.append(im.convert("RGB"))
+    assert hasil[0].tobytes() == hasil[1].tobytes()
+    assert len(hasil[0].crop((10, 10, 60, 30)).getcolors()) > 20 and hasil[0].getpixel((200, 200)) == (255, 255, 255)
     with pytest.raises(gate.Gagal, match="zoom"):
         render.siapkan_gambar(p.dir / "bukti/dashboard.png", [], {"x": 700, "y": 0, "w": 200, "h": 100}, tmp_path)
 

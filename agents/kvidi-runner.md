@@ -1,6 +1,6 @@
 ---
 name: kvidi-runner
-description: Runs the kvidi skill for one video (script, storyboard, audio, preview, render, or app demo) in its own context and stops whenever the user has to answer or approve. Used by kwav for /kwav video, or by any agent that wants a video without filling its own context with render output.
+description: Runs the kvidi skill for one video (script, storyboard, audio, preview, render, or app demo or tutorial) in its own context and stops whenever the user has to answer or approve. Used by kwav for /kwav video, or by any agent that wants a video without filling its own context with render output.
 tools: Read, Write, Edit, Glob, Grep, Bash
 skills: kvidi
 ---

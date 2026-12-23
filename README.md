@@ -5,7 +5,7 @@
 
 **English** · [Bahasa Indonesia](README.id.md)
 
-kvidi (Karsa Wave Video) is an Agent Skill that helps you make videos from work you actually did. It plans the video, writes the script, renders Shorts, prepares a production package for long videos, and records demos of web apps. Gates stop the process when a claim has no evidence, a screenshot still shows sensitive data, or you have not approved the script.
+kvidi (Karsa Wave Video) is an Agent Skill that helps you make videos from work you actually did. It plans the video, writes the script, renders Shorts, prepares a production package for long videos, and records demos and tutorials of web apps. Gates stop the process when a claim has no evidence, a screenshot still shows sensitive data, or you have not approved the script.
 
 It fits any channel or topic. The skill's instructions, commands, and reports are in Indonesian. Scripts can be written in another language, but the profanity and cliche filters only cover Indonesian and English.
 
@@ -28,6 +28,7 @@ It fits any channel or topic. The skill's instructions, commands, and reports ar
 | `shorts` with `simulasi-2d` | 2D simulations and charts inside a Shorts: motion from formulas, many moving points, or your own CSV. Formulas are tested against known values and labelled as a simulation |
 | `longform` | A production package: two-column script, shot list, intro, chapter cards, end card, thumbnail, and metadata. You record and edit |
 | `demo` | A recording of your web app in 1920x1080 and 1080x1920, with sensitive fields covered |
+| `tutorial` | A how-to video of your web app in 1920x1080, up to 5 minutes, with numbered steps, section titles, and an outline around the element to click |
 
 ## What a gate report looks like
 
@@ -76,8 +77,8 @@ If you installed the earlier `karsawave-video` skill, remove that folder first.
 |---|---|
 | Everything | [uv](https://docs.astral.sh/uv/) and Python 3.11+ |
 | Rendering and technical checks | ffmpeg and ffprobe 6+ on `PATH` |
-| Shorts, cards, and demos | Node.js 22.19+, then `npm ci --ignore-scripts --prefix <skill-folder>/engine` once |
-| Demos | Chromium: `uv run --with playwright==1.66.1 playwright install chromium` |
+| Shorts, cards, demos, and tutorials | Node.js 22.19+, then `npm ci --ignore-scripts --prefix <skill-folder>/engine` once |
+| Demos and tutorials | Chromium: `uv run --with playwright==1.66.1 playwright install chromium` |
 | Generated narration | `GEMINI_API_KEY` from a paid account. The script and your voice sample are sent to Google |
 | 3D scenes | Blender 4.2+ |
 
@@ -90,6 +91,7 @@ Open the folder where you keep your videos and ask your agent, for example:
 - "Make a Shorts from the Traefik setup in this folder"
 - "Prepare a long video about our Nextcloud migration"
 - "Record a demo of the app running at localhost:8080"
+- "Make a tutorial that shows staff how to send the monthly report in this app"
 
 The skill asks for what it cannot find, then stops for your approval of the script, the audio, and the preview. It never uploads anything.
 
@@ -100,6 +102,10 @@ The plugin includes the `kvidi-runner` subagent ([agents/kvidi-runner.md](agents
 A second subagent, `kvidi-editor` ([agents/kvidi-editor.md](agents/kvidi-editor.md)), checks each script against your evidence before you are asked to approve it. It can only read files.
 
 Facts from the web need a source that was opened: the publisher, date, and exact quote go into `referensi.md`, and the URL goes into the video description. The gates check that the record is complete, not that the page is right, so open each URL yourself before you approve the script.
+
+### Sensitive data in app recordings
+
+While it records a demo or tutorial, kvidi covers email addresses, phone numbers, Indonesian ID (NIK) and tax (NPWP) numbers, card numbers, tokens, and public IP addresses with a blur. The blur is imitation: it comes from a random pattern, not from the real text, so there is nothing to recover from it. If one is still visible, the recording is cancelled. It cannot recognize names or read text inside images: list name columns in `sensor_kolom` in `demo.yaml`, and record with dummy data. The same patterns are rejected in scripts, descriptions, and captions, unless you allow a value in `data_diizinkan` in `brief.yaml`.
 
 ## Documentation
 

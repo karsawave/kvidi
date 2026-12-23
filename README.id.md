@@ -5,7 +5,7 @@
 
 [English](README.md) · **Bahasa Indonesia**
 
-kvidi (Karsa Wave Video) adalah Agent Skill untuk membuat video dari pekerjaan yang benar-benar Anda kerjakan. Skill ini menyusun rencana, menulis naskah, merender Shorts, menyiapkan paket produksi video panjang, dan merekam demo aplikasi web. Proses berhenti kalau ada klaim tanpa bukti, screenshot masih memuat data sensitif, atau naskah belum Anda setujui.
+kvidi (Karsa Wave Video) adalah Agent Skill untuk membuat video dari pekerjaan yang benar-benar Anda kerjakan. Skill ini menyusun rencana, menulis naskah, merender Shorts, menyiapkan paket produksi video panjang, dan merekam demo serta tutorial aplikasi web. Proses berhenti kalau ada klaim tanpa bukti, screenshot masih memuat data sensitif, atau naskah belum Anda setujui.
 
 Cocok untuk channel dan topik apa pun. Instruksi, perintah, dan laporannya berbahasa Indonesia. Naskah boleh memakai bahasa lain, tetapi filter kata kasar dan frasa klise baru mencakup Indonesia dan Inggris.
 
@@ -28,6 +28,7 @@ Cocok untuk channel dan topik apa pun. Instruksi, perintah, dan laporannya berba
 | `shorts` dengan `simulasi-2d` | Simulasi dan grafik 2D di dalam Shorts: gerak dari rumus, banyak titik bergerak, atau CSV Anda sendiri. Rumus diuji dengan nilai yang sudah diketahui dan diberi label simulasi |
 | `longform` | Paket produksi: naskah dua kolom, shot list, intro, kartu bab, end card, thumbnail, dan metadata. Anda yang merekam dan mengedit |
 | `demo` | Rekaman aplikasi web Anda dalam 1920x1080 dan 1080x1920, dengan isian sensitif ditutup |
+| `tutorial` | Video petunjuk pemakaian aplikasi web Anda dalam 1920x1080, sampai 5 menit, dengan nomor langkah, judul bagian, dan garis di sekitar elemen yang akan diklik |
 
 ## Contoh laporan gerbang
 
@@ -74,8 +75,8 @@ Kalau skill lama `karsawave-video` sudah terpasang, hapus dulu foldernya.
 |---|---|
 | Semua | [uv](https://docs.astral.sh/uv/) dan Python 3.11+ |
 | Render dan cek teknis | ffmpeg dan ffprobe 6+ di `PATH` |
-| Shorts, kartu, dan demo | Node.js 22.19+, lalu sekali saja `npm ci --ignore-scripts --prefix <folder-skill>/engine` |
-| Demo | Chromium: `uv run --with playwright==1.66.1 playwright install chromium` |
+| Shorts, kartu, demo, dan tutorial | Node.js 22.19+, lalu sekali saja `npm ci --ignore-scripts --prefix <folder-skill>/engine` |
+| Demo dan tutorial | Chromium: `uv run --with playwright==1.66.1 playwright install chromium` |
 | Narasi buatan | `GEMINI_API_KEY` dari akun berbayar. Naskah dan sampel suara Anda dikirim ke Google |
 | Adegan 3D | Blender 4.2+ |
 
@@ -88,6 +89,7 @@ Buka folder tempat Anda menyimpan video, lalu minta ke agent, misalnya:
 - "Bikin Shorts dari setup Traefik di folder ini"
 - "Siapkan video panjang tentang migrasi Nextcloud kami"
 - "Rekam demo aplikasi yang jalan di localhost:8080"
+- "Bikin tutorial untuk staf tentang cara mengirim laporan bulanan di aplikasi ini"
 
 Skill menanyakan yang tidak bisa ditemukannya, lalu berhenti menunggu persetujuan Anda untuk naskah, audio, dan pratinjau. Upload selalu Anda lakukan sendiri.
 
@@ -98,6 +100,10 @@ Plugin ini berisi subagent `kvidi-runner` ([agents/kvidi-runner.md](agents/kvidi
 Subagent kedua, `kvidi-editor` ([agents/kvidi-editor.md](agents/kvidi-editor.md)), mencocokkan tiap naskah dengan bukti Anda sebelum Anda diminta menyetujuinya. Subagent ini hanya bisa membaca file.
 
 Fakta dari web butuh sumber yang benar-benar dibuka: penerbit, tanggal, dan kutipan persisnya masuk ke `referensi.md`, dan URL-nya masuk ke deskripsi video. Gerbang memeriksa kelengkapan catatannya, bukan kebenaran halamannya, jadi buka sendiri tiap URL sebelum menyetujui naskah.
+
+### Data sensitif di rekaman aplikasi
+
+Selama merekam demo atau tutorial, kvidi menutup alamat email, nomor HP, NIK, NPWP, nomor kartu, token, dan IP publik dengan blur. Blurnya tiruan: dibuat dari pola acak, bukan dari teks aslinya, jadi tidak ada yang bisa dipulihkan. Kalau masih ada yang terlihat, rekamannya dibatalkan. Nama orang tidak dikenali dan teks di dalam gambar tidak terbaca: daftarkan kolom nama di `sensor_kolom` pada `demo.yaml`, dan rekam dengan data dummy. Pola yang sama ditolak di naskah, deskripsi, dan caption, kecuali Anda mengizinkan nilainya di `data_diizinkan` pada `brief.yaml`.
 
 ## Dokumentasi
 

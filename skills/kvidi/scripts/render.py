@@ -29,12 +29,13 @@ import sys
 import tempfile
 from dataclasses import dataclass
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 import scene3d
+import sensor
 import simulasi
-from gate import REF, SIMULASI, Gagal, baca, baca_brief, baca_json, baca_storyboard, kata, profil, wajib_lolos
-from validate import jalankan, loudness, probe
+from gate import REKAM_APP, REF, SIMULASI, Gagal, baca, baca_brief, baca_json, baca_storyboard, kata, profil, wajib_lolos
+from validate import MAKS_TUTORIAL, jalankan, loudness, probe
 
 SKILL = REF.parent
 ENGINE = SKILL / "engine/node_modules"
@@ -113,17 +114,22 @@ def ucapan(f):
     return Ucapan([tuple(b) for b in bagian], statistics.pstdev(lantang))
 
 
-def susun_caption(teks, bagian, durasi, lebar=24):
+def pecah_penuh(kalimat, lebar):
+    baris = []
+    for k in kalimat.split():
+        if baris and len(baris[-1]) + 1 + len(k) <= lebar:
+            baris[-1] += " " + k
+        else:
+            baris.append(k)
+    return baris
+
+
+def susun_caption(teks, bagian, durasi, lebar=24, pecah=pecah_penuh):
     """Pecah per kalimat, maksimal 2 baris x lebar karakter. Waktunya dibagi menurut jumlah huruf
     di sepanjang bagian bersuara, lalu ditempelkan ke awal ucapan setelah jeda terdekat."""
     potongan = []
     for kalimat in re.split(r"(?<=[.!?])\s+", teks.strip()):
-        baris = []
-        for k in kalimat.split():
-            if baris and len(baris[-1]) + 1 + len(k) <= lebar:
-                baris[-1] += " " + k
-            else:
-                baris.append(k)
+        baris = pecah(kalimat, lebar)
         potongan += ["\n".join(baris[i:i + 2]) for i in range(0, len(baris), 2)]
     total_suara = sum(b - a for a, b in bagian)
     total_huruf = sum(map(len, potongan))
@@ -173,9 +179,10 @@ def susun(d):
     """Ukur semua audio dan tulis build/audio-preview.wav. Dipakai ketiga perintah."""
     wajib_lolos(d)
     sb, brief = baca_storyboard(d), baca_brief(d)
-    if brief["mode"] not in {"shorts", "demo"}:
-        raise Gagal("audio dan pratinjau hanya untuk mode shorts dan demo. Untuk longform pakai perintah kartu")
-    boleh = TEMPLATE if brief["mode"] == "shorts" else {"demo-clip"}
+    if brief["mode"] not in {"shorts", "demo", "tutorial"}:
+        raise Gagal("audio dan pratinjau hanya untuk mode shorts, demo, dan tutorial. Untuk longform pakai perintah kartu")
+    boleh = {"shorts": TEMPLATE, "demo": {"demo-clip"}, "tutorial": {"demo-clip", "chapter-card"}}[brief["mode"]]
+    maks = MAKS_TUTORIAL if brief["mode"] == "tutorial" else MAKS_DETIK
     adegan, peringatan = [], []
     for s in sb["scenes"]:
         i = s["id"]
@@ -187,7 +194,7 @@ def susun(d):
         a = {"id": i, "scene": s, "suara": s.get("suara")}
         if s.get("suara") is None:  # kartu tanpa narasi
             a.update(berkas=None, detik=float(s.get("durasi", 2)), bagian=[])
-        elif s["suara"] == "tanpa":  # demo: minimal sepanjang waktu membaca teksnya
+        elif s["suara"] == "tanpa":  # demo dan tutorial: minimal sepanjang waktu membaca teksnya
             a.update(berkas=None, detik=max(1.5, len(kata(s["layar"])) / 2.5 + 0.5), bagian=[])
         else:
             f = d / "audio" / pathlib.Path(s.get("audio") or f"{i}.wav").name
@@ -212,8 +219,8 @@ def susun(d):
             peringatan.append(f"{i}: layar diam {a['detik']:.0f} detik, pecah adegan atau tambahkan zoom")
         adegan.append(a)
     total = sum(a["detik"] for a in adegan)
-    if total > MAKS_DETIK:
-        raise Gagal(f"total {total:.1f} detik, maksimal {MAKS_DETIK}. Potong naskah, jangan percepat suara")
+    if total > maks:
+        raise Gagal(f"total {total:.1f} detik, maksimal {maks}. Potong naskah, jangan percepat suara")
     if len(adegan) > 3 and max(a["detik"] for a in adegan) - min(a["detik"] for a in adegan) < 0.8:
         peringatan.append("durasi semua adegan hampir sama, ritmenya monoton")
 
@@ -257,9 +264,9 @@ def siapkan_gambar(f, redact, zoom, tujuan):
         im = im.convert("RGBA")
     latar = Image.new("RGB", im.size, "white")
     latar.paste(im, mask=im.getchannel("A"))
-    gambar = ImageDraw.Draw(latar)
-    for k in redact or []:
-        gambar.rectangle([math.floor(k["x"]), math.floor(k["y"]), math.ceil(k["x"] + k["w"]), math.ceil(k["y"] + k["h"])], fill="black")
+    for k in redact or []:  # buram dari pola acak, bukan dari isi gambarnya
+        x, y = math.floor(k["x"]), math.floor(k["y"])
+        latar.paste(sensor.gambar_buram((math.ceil(k["x"] + k["w"]) - x + 1, math.ceil(k["y"] + k["h"]) - y + 1)), (x, y))
     w, h = latar.size
     if zoom:
         z = [zoom.get(n) for n in "xywh"] if isinstance(zoom, dict) else [None]
@@ -433,8 +440,8 @@ def audio(d):
 
 
 def khusus_shorts(d):
-    if baca_brief(d).get("mode") == "demo":
-        raise Gagal("mode demo memakai demo_capture.py rekam, lalu demo_capture.py penuh")
+    if baca_brief(d).get("mode") in REKAM_APP:
+        raise Gagal("mode demo dan tutorial memakai demo_capture.py rekam, lalu demo_capture.py penuh")
 
 
 def pratinjau(d):

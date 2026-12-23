@@ -71,7 +71,7 @@ def checklist(brief, gameplay=False):
     if "affiliate" in uang:
         butir.append("Kalimat pengungkapan affiliate ada tepat di atas link")
     if brief["mode"] != "longform":
-        if monetisasi(brief) or brief.get("related_video"):
+        if monetisasi(brief) and brief["mode"] != "tutorial" or brief.get("related_video"):
             butir.append("Video terkait dipasang, menuju video panjang")
     else:
         butir += ["Waktu chapter di deskripsi dicocokkan dengan video yang sudah diedit", "End screen dipasang di 20 detik terakhir"]

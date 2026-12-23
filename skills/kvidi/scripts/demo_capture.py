@@ -2,22 +2,25 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyyaml>=6,<7", "pillow>=10,<14", "playwright==1.66.1"]
 # ///
-"""Rekam demo aplikasi dari demo.yaml, versi 1920x1080 dan 1080x1920.
+"""Rekam aplikasi dari demo.yaml. Mode demo: 1920x1080 dan 1080x1920. Mode tutorial: 1920x1080, sampai 5 menit.
 
-  uv run scripts/demo_capture.py rekam videos/<slug>   build/demo.mp4 dan build/demo-vertikal.mp4, lalu P2
+  uv run scripts/demo_capture.py rekam videos/<slug>   build/demo.mp4 dan demo-vertikal.mp4, atau tutorial.mp4, lalu P2
   uv run scripts/demo_capture.py penuh videos/<slug>   salin ke out/ setelah P2
 
 Sebelum rekam: demo.yaml disetujui (gate.py setujui --tahap demo), dan P1 kalau ada narasi.
 Pemasangan browser, sekali saja: uv run --with playwright==1.66.1 playwright install chromium
-Tiap "note" memulai satu adegan. Langkah sebelum note pertama, misalnya login, tidak masuk video.
+Tiap "note" atau "bab" memulai satu adegan. Langkah sebelum yang pertama, misalnya login, tidak masuk video.
 Kode keluar: 0 berhasil, 1 gagal, 2 perintah salah.
 """
 import argparse
 import base64
+import functools
 import hashlib
+import itertools
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -28,29 +31,44 @@ import urllib.parse
 from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import Error, TimeoutError as WaktuHabis, sync_playwright
 
-from gate import Gagal, baca, baca_yaml, kata, profil, sidik_berkas
+import sensor
+from gate import REKAM_APP, Gagal, baca, baca_brief, baca_yaml, di_bukti, kata, kontras, profil, sidik_berkas
+from package import jam
 from render import (FPS, MAKS_DETIK, SKILL, catat_sidik, ff, lingkungan, master, susun, susun_caption, tulis_audio,
                     wajib_disetujui)
-from validate import probe
+from validate import MAKS_TUTORIAL, probe
 
-LANGKAH = {"goto", "fill", "click", "press", "scroll", "pause", "note"}
+LANGKAH = {"goto", "fill", "click", "pilih", "upload", "press", "scroll", "pause", "note", "bab"}
+ISI_WAJIB = {"fill": ("env", "text"), "pilih": ("text",), "upload": ("file",)}  # selain selector, salah satu dari ini
 BATAS = 10  # detik menunggu elemen
+GESER = 300  # px dari tepi kiri: kursor di elemen lebar tetap masuk potongan vertikal
 # Satu rekaman disusun jadi desktop macOS penuh: bilah menu, browser yang dimaksimalkan, Dock.
-# Subtitle di atas gambar: bawah (y = tepi bawah kotak) atau atas (y = tepi atas) kalau aksi ada di bawah.
-# Horizontal memperbesar ke aksi (zoom). Vertikal memotong selebar `potong` px halaman dan ikut aksi.
+# Subtitle punya pita sendiri di luar `layar`, jadi tidak pernah menutupi aplikasi. Vertikal: pitanya di atas,
+# karena bagian bawah tertutup tombol dan caption platform. `teks` = titik tengah subtitle.
+# Horizontal memperbesar ke aksi (zoom). Vertikal memotong selebar `potong` px halaman dan ikut aksi: titiknya di `fokus`
+# (bagian dari tinggi layar), dan tidak lebih rendah dari `bebas`, batas tombol platform.
 FORMAT = {
-    "demo": dict(video=(1920, 1080), layar=(0, 0, 1920, 1080), bawah=951, atas=177, tengah=960, huruf=40, kolom=48, zoom=1.6, halus=0.2),
-    "demo-vertikal": dict(video=(1080, 1920), layar=(0, 0, 1080, 1920), bawah=1240, atas=300, tengah=450, huruf=46, kolom=22, potong=450, halus=0.1),
+    "demo": dict(video=(1920, 1080), layar=(0, 0, 1920, 944), pita=(0, 944, 1920, 1080), teks=(960, 1012), huruf=44, kolom=42, zoom=1.6, halus=0.2),
+    "demo-vertikal": dict(video=(1080, 1920), layar=(0, 480, 1080, 1920), pita=(0, 0, 1080, 480), teks=(540, 372), huruf=54, kolom=26, potong=450, fokus=0.3, bebas=0.5, halus=0.1),
 }
+FORMAT["tutorial"] = FORMAT["demo"]
 MENU, TAB, ALAMAT, DOCK = 24, 38, 40, 70  # tinggi, dalam px halaman
 ZOOM = FORMAT["demo"]["zoom"]
+PITA = "#14141a"
+# Baris subtitle dipecah sebelum kata sambung, bukan sesudah kata depan.
+SAMBUNG = {"dan", "atau", "tapi", "tetapi", "lalu", "kemudian", "karena", "supaya", "agar", "kalau", "jika", "saat", "yang", "untuk", "sampai", "sebelum", "setelah",
+           "and", "or", "but", "then", "because", "so", "if", "when", "that", "which", "to", "until", "before", "after"}
+MENGIKAT = SAMBUNG | {"di", "ke", "dari", "pada", "dengan", "oleh", "tidak", "belum", "sudah", "akan", "the", "a", "an", "in", "on", "at", "of", "for", "with", "not"}
 HARI, BULAN = "Sen Sel Rab Kam Jum Sab Min".split(), "Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des".split()
 
-# Dipasang sebelum halaman digambar, di semua frame. Filter menghitamkan seluruh isi elemen, termasuk gambar.
+# Dipasang sebelum halaman digambar, di semua frame. Gaya penutup dari sensor.py menghapus seluruh isi elemen, termasuk gambar.
 # Kursor: panah ala macOS (titik tajam = posisi mouse) dan riak kecil saat klik.
-PASANG = """([selectors, aksen]) => {
+PASANG = """([selectors, aksen, tembus, padat]) => {
   const sheet = new CSSStyleSheet();
-  for (const s of selectors) sheet.insertRule(`${s} { background: #000 !important; filter: brightness(0) !important; opacity: 1 !important; }`);
+  for (const s of selectors) {
+    sheet.insertRule(`${s} { ${tembus} }`);
+    sheet.insertRule(`:is(${s}):is(input, textarea, select) { ${padat} }`);
+  }
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   if (window !== window.top) return;
   const c = document.createElement("div");
@@ -71,8 +89,54 @@ PASANG = """([selectors, aksen]) => {
     setTimeout(() => r.remove(), 600);
   }, true);
 }"""
+# Input file sering disembunyikan di balik label atau kotak unggah, jadi yang ditunjuk adalah bagian yang terlihat.
+YANG_TERLIHAT = """(e) => { const lihat = (x) => x && x.checkVisibility() && x.getBoundingClientRect().width > 1;
+  if (lihat(e)) return e;
+  const label = [...(e.labels || [])].find(lihat);
+  if (label) return label;
+  while (e && !lihat(e)) e = e.parentElement;
+  return e; }"""
+# <select> yang diganti TomSelect, Select2, dan sejenisnya: yang diklik adalah kotak penggantinya.
+# Select aslinya sering hanya dikecilkan jadi 1 px, jadi pengganti di sebelahnya diperiksa lebih dulu.
+KOTAK_PILIHAN = """(e) => { const lihat = (x) => x && x.checkVisibility() && x.getBoundingClientRect().width > 2 ? x : null;
+  const ganti = ".ts-control, .select2-selection, [role=combobox]";
+  return e.tagName === "SELECT" && lihat(e.nextElementSibling?.querySelector(ganti)) || lihat(e) || lihat(e.parentElement.querySelector(ganti)); }"""
+# Kotak isian yang terlihat dan letak ujung teksnya. Editor seperti CodeMirror memakai textarea tersembunyi yang
+# menempel di karet, jadi kotaknya diambil dari wadah yang terlihat. Yang dikembalikan hanya posisi, bukan isinya.
+ISIAN = """(e) => {
+  let r = e.getBoundingClientRect(), w = r.right, h = r.bottom, x = r.left, y = r.top;
+  for (let p = e.parentElement; p; p = p.parentElement) {
+    if (getComputedStyle(p).overflowX === "visible" || p === document.documentElement || p === document.body) continue;
+    const b = p.getBoundingClientRect();
+    x = Math.max(x, b.left); y = Math.max(y, b.top); w = Math.min(w, b.right); h = Math.min(h, b.bottom);
+  }
+  if (w - x < 8 || h - y < 8) {
+    let p = e.parentElement, b;
+    for (; p; p = p.parentElement) { b = p.getBoundingClientRect(); if (b.width >= 40 && b.height >= 20) break; }
+    if (p) return [[b.x, b.y, b.width, b.height], [Math.min(Math.max(r.left, b.left), b.right), Math.min(Math.max(r.top, b.top + 12), b.bottom)]];
+  }
+  const g = getComputedStyle(e), angka = (v) => parseFloat(v) || 0;
+  const kiri = r.left + angka(g.borderLeftWidth) + angka(g.paddingLeft), atas = r.top + angka(g.borderTopWidth) + angka(g.paddingTop);
+  let kx = kiri, ky = r.top + Math.min(r.height / 2, 24);
+  if (e.value !== undefined) {
+    const c = document.createElement("canvas").getContext("2d");
+    c.font = g.font;
+    const isi = (e.type === "password" ? "\\u2022".repeat(e.value.length) : e.value).split("\\n");
+    const muat = Math.max(1, e.clientWidth - angka(g.paddingLeft) - angka(g.paddingRight));
+    if (e.tagName === "TEXTAREA") {
+      const lebar = isi.map((b) => c.measureText(b).width), baris = angka(g.lineHeight) || angka(g.fontSize) * 1.2;
+      const lewat = lebar.slice(0, -1).reduce((n, l) => n + Math.max(1, Math.ceil(l / muat)), 0) + Math.floor(lebar.at(-1) / muat);
+      kx += lebar.at(-1) % muat;
+      ky = atas + (lewat + 0.5) * baris - e.scrollTop;
+    } else kx += c.measureText(isi.at(-1)).width - e.scrollLeft;
+  } else {
+    const s = getSelection(), k = s.rangeCount && e.contains(s.focusNode) ? s.getRangeAt(0).getBoundingClientRect() : null;
+    if (k && k.height) { kx = k.right; ky = k.top + k.height / 2; }
+  }
+  return [[r.x, r.y, r.width, r.height], [Math.min(Math.max(kx, r.left), r.right), Math.min(Math.max(ky, r.top), r.bottom)]];
+}"""
 CEK_SENSOR = """(s) => { const e = [...document.querySelectorAll(s)];
-  return [e.length, e.every((x) => getComputedStyle(x).filter === "brightness(0)")]; }"""
+  return [e.length, e.every((x) => getComputedStyle(x).filter.startsWith("brightness(0)") && getComputedStyle(x).display !== "contents")]; }"""
 
 
 # ---------- skenario ----------
@@ -92,23 +156,26 @@ def baca_skenario(d, scenes):
         if not isinstance(langkah, dict) or len(langkah) != 1 or not LANGKAH & set(langkah):
             raise Gagal(f"demo.yaml langkah {n}: harus satu dari {', '.join(sorted(LANGKAH))}")
         (jenis, isi), = langkah.items()
-        if jenis == "fill":
-            if not isinstance(isi, dict) or not isi.get("selector") or not (isi.get("env") or isi.get("text")):
-                raise Gagal(f"demo.yaml langkah {n}: fill butuh selector, dan env atau text")
-            env |= {isi["env"]} if isi.get("env") else set()
+        if jenis in ISI_WAJIB:
+            if not isinstance(isi, dict) or not isi.get("selector") or not any(isi.get(k) for k in ISI_WAJIB[jenis]):
+                raise Gagal(f"demo.yaml langkah {n}: {jenis} butuh selector, dan {' atau '.join(ISI_WAJIB[jenis])}")
+            if jenis == "upload" and not di_bukti(d, str(isi["file"])):
+                raise Gagal(f"demo.yaml langkah {n}: berkas upload harus ada di dalam bukti/")
+            env |= {isi["env"]} if jenis == "fill" and isi.get("env") else set()
         elif jenis == "pause" and (type(isi) not in (int, float) or not 0 <= isi <= 10):
             raise Gagal(f"demo.yaml langkah {n}: pause 0 sampai 10 detik")
         elif jenis == "goto" and urllib.parse.urlsplit(urllib.parse.urljoin(s["base_url"], str(isi))).netloc != dasar.netloc:
             raise Gagal(f"demo.yaml langkah {n}: goto tidak boleh keluar dari base_url")
-        elif jenis == "note":
-            note.append(str(isi))
+        elif jenis in {"note", "bab"}:
+            note.append((jenis, str(isi)))
     if kosong := sorted(e for e in env if not os.environ.get(str(e))):
         raise Gagal(f"environment variable kosong: {', '.join(map(str, kosong))}")
-    if any(x.get("template") != "demo-clip" for x in scenes):
-        raise Gagal("storyboard.json: mode demo hanya memakai template demo-clip")
-    if [kata(x) for x in note] != [kata(x.get("layar")) for x in scenes]:
-        raise Gagal("tiap note di demo.yaml harus sama dengan layar adegan di storyboard.json, dengan urutan yang sama")
+    if [kata(x) for _, x in note] != [kata(x.get("layar")) for x in scenes]:
+        raise Gagal("tiap note dan bab di demo.yaml harus sama dengan layar adegan di storyboard.json, dengan urutan yang sama")
+    if [jenis == "bab" for jenis, _ in note] != [x["template"] == "chapter-card" for x in scenes]:
+        raise Gagal("bab di demo.yaml memakai template chapter-card, dan note memakai demo-clip")
     s["lebar"] = lebar
+    s |= {k: s.get(k) or [] for k in ("sensor_kolom", "sensor_kecuali")}
     return s
 
 
@@ -116,8 +183,9 @@ def baca_skenario(d, scenes):
 class Perekam:
     def __init__(self, halaman, cdp, folder, skenario, minimal):
         self.h, self.folder, self.s, self.minimal = halaman, folder, skenario, minimal
-        self.frame, self.aksi, self.mulai = [], [], []  # [(waktu, berkas)], [(awal, akhir, kotak)], waktu tiap note
-        self.terlihat, self.posisi = set(), (0, 0)
+        self.frame, self.aksi, self.mulai = [], [], []  # [(waktu, berkas)], [(awal, akhir, kotak, baca)], waktu tiap note dan bab
+        self.sorot = []  # tutorial: [(awal, akhir, kotak)] garis di sekitar elemen yang akan dipakai
+        self.terlihat, self.posisi, self.temuan = set(), (0, 0), sensor.Temuan()
         self.alamat, self.judul = [(0, "/")], {}  # [(waktu, path)] dan {path: judul} untuk tab dan bilah alamat
         halaman.on("framenavigated", lambda fr: fr == halaman.main_frame and self.alamat.append(
             (time.time(), urllib.parse.urlsplit(fr.url).path or "/")))  # host disembunyikan
@@ -140,27 +208,118 @@ class Perekam:
         if self.mulai:
             self.tunggu(self.mulai[-1] + self.minimal[len(self.mulai) - 1] + 0.05 - time.time())
 
-    def arahkan(self, selector):
-        e = self.h.locator(selector).first
-        e.wait_for(state="visible", timeout=BATAS * 1000)
+    def arahkan(self, target, geser=None, isian=False):
+        """target: selector, locator, atau elemen. geser: jarak kursor dari tepi kiri elemen lebar, bawaannya di tengah.
+        isian: kotaknya kotak isian yang terlihat, dan kursor di bawah tulisannya."""
+        e = self.h.locator(target).first if isinstance(target, str) else target
+        if hasattr(e, "wait_for"):
+            e.wait_for(state="visible", timeout=BATAS * 1000)
         e.scroll_into_view_if_needed(timeout=BATAS * 1000)
-        k = e.bounding_box()
-        x0, y0 = self.posisi
-        x1, y1 = k["x"] + k["width"] / 2, k["y"] + k["height"] / 2
-        for i in range(1, 19):
-            p = i / 18
-            p = p * p * (3 - 2 * p)
-            self.h.mouse.move(x0 + (x1 - x0) * p, y0 + (y1 - y0) * p)
-            self.tunggu(0.016)
-        self.posisi = (x1, y1)
+        for _ in range(5):  # diulang kalau halaman bergeser selama kursor berjalan
+            k = self.letak(e, isian)
+            if not k:
+                raise Gagal(f"{target if isinstance(target, str) else 'elemen'} hilang dari layar sebelum sempat dipakai")
+            x0, y0 = self.posisi
+            x1, y1 = k["x"] + min(k["width"] / 2, geser or k["width"]), k["y"] + k["height"] / 2
+            if isian:
+                y1 = min(k["y"] + k["height"] - 4, k["karet"][1] + 32)
+            for i in range(1, 19):
+                p = i / 18
+                p = p * p * (3 - 2 * p)
+                self.h.mouse.move(x0 + (x1 - x0) * p, y0 + (y1 - y0) * p)
+                self.tunggu(0.016)
+            self.posisi = (x1, y1)
+            if self.letak(e, isian) == k:
+                break
         return e, (k["x"], k["y"], k["width"], k["height"])
+
+    @staticmethod
+    def letak(e, isian=False):
+        if not isian:
+            return e.bounding_box()
+        (x, y, w, h), karet = e.evaluate(ISIAN)
+        return {"x": x, "y": y, "width": w, "height": h, "karet": karet}
+
+    def tunjuk(self, target, geser=None, isian=False):
+        """Kursor ke elemen. Tutorial: elemennya digarisi dulu supaya penonton sempat menemukannya."""
+        e, kotak = self.arahkan(target, geser, isian)
+        if self.s["tutorial"]:
+            awal = time.time()
+            self.tunggu(0.9)
+            self.sorot.append((awal, time.time(), kotak))
+        return e, kotak
+
+    def klik(self):
+        self.h.mouse.down()
+        self.tunggu(0.12)
+        self.h.mouse.up()
+        self.tunggu(0.4)
+
+    def ada(self, selector, state="attached"):
+        e = self.h.locator(selector).first
+        e.wait_for(state=state, timeout=BATAS * 1000)
+        return e
+
+    def ketik(self, e, teks, rahasia=False, ikuti=False):
+        if not rahasia and sensor.temukan(teks, self.s["sensor_kecuali"]):
+            # Diisi sekaligus, karena ketikan yang belum lengkap belum dikenali pola.
+            e.evaluate("(x) => window.__kvidi.tutup(x)")
+            e.fill(teks)
+        else:
+            e.fill("")
+            for potong in re.findall(r"\s*\S+\s*", teks) or [teks]:  # per kata, supaya kamera bisa mengikuti
+                awal = time.time()
+                e.press_sequentially(potong, delay=80)
+                if ikuti:
+                    self.catat_isian(e, awal)
+
+    def catat_isian(self, e, awal):
+        try:
+            kotak, karet = e.evaluate(ISIAN, timeout=1000)
+        except Error:  # isian bisa hilang setelah diketik, misalnya kotak pencarian yang langsung berpindah halaman
+            return
+        self.aksi.append((awal, time.time(), tuple(kotak), tuple(karet)))
+
+    def pilih(self, selector, teks):
+        asal = self.ada(selector)
+        kotak_pilihan = asal.evaluate_handle(KOTAK_PILIHAN).as_element()
+        if not kotak_pilihan:
+            raise Gagal(f"pilih {selector}: kotak pilihannya tidak terlihat")
+        e, kotak = self.tunjuk(kotak_pilihan, GESER)
+        if e.evaluate("(x) => x.tagName") == "SELECT":
+            asal.select_option(label=teks, timeout=BATAS * 1000)
+            self.tunggu(0.4)
+            return kotak
+        self.klik()
+        cari = self.h.locator("input:focus, textarea:focus")
+        if cari.count():  # pilihan yang dicari dari server baru muncul setelah diketik
+            self.ketik(cari.first, teks)
+            self.tunggu(0.4)
+        semua = self.h.locator('[role="option"]').filter(visible=True)
+        semua.filter(has_text=teks).first.wait_for(state="visible", timeout=BATAS * 1000)
+        persis = semua.filter(has_text=re.compile(rf"^\s*{re.escape(teks)}\s*$"))
+        opsi = (persis if persis.count() else semua.filter(has_text=teks)).first
+        letak = None
+        for _ in range(BATAS * 2):  # daftar masih bergeser atau diganti selama jawaban server ditunggu
+            lama, letak = letak, opsi.bounding_box(timeout=BATAS * 1000)
+            if letak == lama:
+                break
+            self.tunggu(0.5)
+        self.arahkan(opsi, GESER)
+        self.klik()
+        for _ in range(20):
+            if teks.lower() in e.evaluate("(x) => x.tagName === 'INPUT' ? x.value : x.innerText").lower():
+                return kotak
+            self.tunggu(0.1)
+        raise Gagal(f"pilih {selector}: pilihannya tidak terpasang setelah diklik")
 
     def jalankan(self, jenis, isi):
         awal = time.time()
-        if jenis == "note":
+        if jenis in {"note", "bab"}:
             self.tutup_adegan()
             self.mulai.append(time.time())
-            self.tunggu(1.0)  # penonton membaca dulu, baru ada aksi
+            if jenis == "note":
+                self.tunggu(1.0)  # penonton membaca dulu, baru ada aksi
         elif jenis == "goto":
             self.h.goto(urllib.parse.urljoin(self.s["base_url"], str(isi)), timeout=30_000)
         elif jenis == "pause":
@@ -172,19 +331,29 @@ class Perekam:
             self.h.locator(str(isi)).first.evaluate("e => e.scrollIntoView({behavior: 'smooth', block: 'center'})")
             self.tunggu(0.8)
             if k := self.h.locator(str(isi)).first.bounding_box():  # potongan vertikal ikut ke sini
-                self.aksi.append((awal, time.time(), (k["x"], k["y"], k["width"], k["height"])))
+                self.aksi.append((awal, time.time(), (k["x"], k["y"], k["width"], k["height"]), (k["x"], k["y"] + k["height"] / 2)))
+        elif jenis == "fill":
+            e, kotak = self.tunjuk(isi["selector"], 160, isian=True)
+            self.aksi.append((awal, time.time(), kotak, (kotak[0], self.posisi[1])))
+            sebelum = time.time()
+            self.ketik(e, os.environ[isi["env"]] if isi.get("env") else str(isi["text"]), rahasia=bool(isi.get("env")), ikuti=True)
+            self.catat_isian(e, sebelum if self.aksi[-1][0] < sebelum else self.aksi[-1][0])
         else:
-            e, kotak = self.arahkan(isi["selector"] if jenis == "fill" else str(isi))
+            baca = True
             if jenis == "click":
-                self.h.mouse.down()
-                self.tunggu(0.12)
-                self.h.mouse.up()
-                self.tunggu(0.4)
+                baca = False
+                _, kotak = self.tunjuk(str(isi))
+                self.klik()
+            elif jenis == "pilih":
+                kotak = self.pilih(isi["selector"], str(isi["text"]))
             else:
-                e.fill("")
-                e.press_sequentially(os.environ[isi["env"]] if isi.get("env") else str(isi["text"]), delay=80)
-            self.aksi.append((awal, time.time(), kotak))
+                e = self.ada(isi["selector"])
+                _, kotak = self.tunjuk(e.evaluate_handle(YANG_TERLIHAT).as_element(), GESER)
+                e.set_input_files(self.s["folder"] / str(isi["file"]))
+                self.tunggu(0.6)
+            self.aksi.append((awal, time.time(), kotak, (kotak[0], kotak[1] + kotak[3] / 2) if baca else None))
         self.cek_sensor()
+        self.temuan.teks(f"{self.h.title()} | {urllib.parse.unquote(self.alamat[-1][1])}", self.s["sensor_kecuali"])
         self.judul[self.alamat[-1][1]] = self.h.title()
 
     def cek_sensor(self):
@@ -203,6 +372,14 @@ class Perekam:
                     raise Gagal(f"sensor {s} tidak menutup elemennya, rekaman dibatalkan")
                 if jumlah:
                     self.terlihat.add(s)
+        for f in self.h.frames:
+            try:
+                sensor.gabung([f.evaluate(sensor.CEK)], self.temuan)
+            except Error as e:
+                if not (f.is_detached() or "context was destroyed" in str(e)):
+                    raise
+        if self.temuan.bocor:  # jenisnya saja, nilainya tidak ditampilkan
+            raise Gagal(f"sensor: {', '.join(sorted(set(self.temuan.bocor)))} terlihat tanpa penutup, rekaman dibatalkan")
 
 
 def rekam_satu(p, skenario, minimal, aksen, folder):
@@ -218,8 +395,9 @@ def rekam_satu(p, skenario, minimal, aksen, folder):
     except Error as e:
         raise Gagal(f"Chromium tidak bisa dibuka. Pasang dengan: uv run --with playwright==1.66.1 playwright install chromium ({str(e)[:120]})") from None
     try:
-        konteks = browser.new_context(no_viewport=True)
-        konteks.add_init_script(f"({PASANG})({json.dumps([skenario['sensor'], aksen])})")
+        konteks = browser.new_context(no_viewport=True, bypass_csp=True)  # CSP yang ketat menolak filter SVG
+        konteks.add_init_script(f"({PASANG})({json.dumps([skenario['sensor'], aksen, sensor.gaya(), sensor.gaya(True, 1)])})")
+        konteks.add_init_script(sensor.skrip(skenario))
         h = konteks.new_page()
         if h.evaluate("innerWidth") != lebar:
             raise Gagal(f"{nama}: ukuran browser tidak sesuai")
@@ -229,19 +407,22 @@ def rekam_satu(p, skenario, minimal, aksen, folder):
             try:
                 r.jalankan(jenis, isi)
             except WaktuHabis:
-                target = isi["selector"] if jenis == "fill" else isi
+                target = isi["selector"] if isinstance(isi, dict) else isi
                 raise Gagal(f"{nama}, langkah {n}: {jenis} {target} tidak ditemukan dalam {BATAS} detik") from None
             except Error as e:
                 raise Gagal(f"{nama}, langkah {n}: {jenis} gagal, {tanpa_rahasia(skenario, str(e).splitlines()[0])}") from None
         r.tutup_adegan()
         r.tunggu(1.5)  # hasil akhir ditahan supaya sempat dibaca
         selesai = time.time()
+        r.cek_sensor()  # data yang datang selama jeda terakhir
         if kurang := [s for s in skenario["redact_selectors"] if s not in r.terlihat]:
             raise Gagal(f"{nama}: selector redaksi tidak ditemukan di halaman mana pun: {', '.join(kurang)}")
+        if kurang := [k for k in map(str, skenario["sensor_kolom"]) if k not in r.temuan.label]:
+            raise Gagal(f"{nama}: sensor_kolom tidak ditemukan di halaman mana pun: {', '.join(kurang)}")
     finally:
         browser.close()
-    return {"frame": r.frame, "aksi": r.aksi, "mulai": r.mulai, "selesai": selesai, "lebar": lebar, "tinggi": tinggi,
-            "rapat": rapat, "alamat": [(w, (p, r.judul.get(p, ""))) for w, p in r.alamat], "aksen": aksen, "jam": (lambda w: f"{HARI[w.tm_wday]} {w.tm_mday} {BULAN[w.tm_mon - 1]} {w.tm_hour:02d}.{w.tm_min:02d}")(time.localtime()), "nama": skenario.get("nama_aplikasi") or ""}
+    return {"sensor": r.temuan.jumlah, "sorot": r.sorot, "frame": r.frame, "aksi": r.aksi, "mulai": r.mulai, "selesai": selesai, "lebar": lebar, "tinggi": tinggi,
+            "rapat": rapat, "alamat": [(w, tuple(sensor.samarkan(x, skenario["sensor_kecuali"]) for x in (p, r.judul.get(p, "")))) for w, p in r.alamat], "aksen": aksen, "jam": (lambda w: f"{HARI[w.tm_wday]} {w.tm_mday} {BULAN[w.tm_mon - 1]} {w.tm_hour:02d}.{w.tm_min:02d}")(time.localtime()), "nama": skenario.get("nama_aplikasi") or ""}
 
 
 def tanpa_rahasia(skenario, teks):
@@ -252,31 +433,98 @@ def tanpa_rahasia(skenario, teks):
 
 
 # ---------- susun video ----------
-def gambar_teks(f, teks):
-    """Subtitle: teks putih tebal di kotak hitam transparan bersudut bulat."""
-    font, tinggi_baris = huruf(f["huruf"], 650), f["huruf"] * 1.3
+def pecah_seimbang(kalimat, lebar):
+    """Baris subtitle maksimal `lebar` karakter, 2 baris sekali tampil. Dipilih yang barisnya paling sedikit dan seimbang,
+    dipecah setelah tanda baca atau sebelum kata sambung, tanpa satu kata yang tertinggal sendirian."""
+    k = kalimat.split()
+    rapi = [w.strip('.,!?;:"').lower() for w in k]
+
+    @functools.cache
+    def terbaik(i, genap):  # (nilai, baris dari kata ke-i). genap: baris berikutnya membuka tampilan baru
+        if i == len(k):
+            return (0 if genap else 0.05), ()
+        pilihan = []
+        for j in range(i + 1, len(k) + 1):
+            isi = " ".join(k[i:j])
+            if len(isi) > lebar and j > i + 1:
+                break
+            nilai = 1 + max(0, 1 - len(isi) / lebar) ** 2
+            if j < len(k):
+                nilai -= 0.3 if k[j - 1][-1] in ",;:" else 0.15 if rapi[j] in SAMBUNG else 0
+                nilai += 0.4 if rapi[j - 1] in MENGIKAT else 0
+                nilai += 0.1 if not genap else 0  # tampilan berganti di tengah kalimat
+            if j - i == 1 and len(k) > 1:
+                nilai += 0.5
+            sisa, ekor = terbaik(j, not genap)
+            pilihan.append((nilai + sisa, (isi, *ekor)))
+        return min(pilihan)
+
+    return list(terbaik(0, True)[1])
+
+
+def gambar_teks(f, teks, nomor=None, aksen="#ffffff"):
+    """Satu pita penuh: teks putih di atas hitam pekat. Tutorial: nomor langkah di kiri teksnya."""
+    x0, y0, x1, y1 = f["pita"]
+    im = Image.new("RGB", (x1 - x0, y1 - y0), PITA)
+    d, font, tinggi_baris = ImageDraw.Draw(im), huruf(f["huruf"], 600), f["huruf"] * 1.3
     baris = teks.split("\n")
-    lebar = max(font.getlength(b) for b in baris)
-    px, py = f["huruf"] * 0.6, f["huruf"] * 0.35
-    im = Image.new("RGBA", (round(lebar + 2 * px), round(len(baris) * tinggi_baris + 2 * py)))
-    d = ImageDraw.Draw(im)
-    d.rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius=f["huruf"] * 0.35, fill=(10, 12, 16, 190))
+    kiri = font.getlength(f"{nomor}") + f["huruf"] * 0.6 if nomor else 0
+    x, y = f["teks"][0] - x0 + kiri / 2, f["teks"][1] - y0
+    if nomor:
+        d.text((x - max(font.getlength(b) for b in baris) / 2 - kiri, y), f"{nomor}", font=font,
+               fill=aksen if kontras(PITA, aksen) >= 4.5 else "#ffffff", anchor="lm")
     for i, b in enumerate(baris):
-        d.text((im.width / 2, py + (i + 0.5) * tinggi_baris), b, font=font, fill="#ffffff", anchor="mm")
+        d.text((x, y + (i - (len(baris) - 1) / 2) * tinggi_baris), b, font=font, fill="#ffffff", anchor="mm")
     return im
 
 
-def potongan_teks(f, scenes, adegan, batas):
-    """[(frame mulai, teks)]. Adegan bernarasi menampilkan caption, adegan hening menampilkan note."""
-    hasil = []
+def bidik(f, aksi, k, atas, bw, bh, lw, maks):
+    """Titik tengah potongan vertikal untuk satu aksi, dalam px rekaman. maks: tepi bawah aplikasi."""
+    (x, y, w, h), baca = aksi
+    tx, y = (x + w / 2) * k, (baca[1] if baca else y + h / 2) * k + atas
+    if baca and w * k > bw * 0.9:  # kolom lebar: mulai dari tepi kirinya, lalu ikuti ujung tulisannya
+        kiri = max(x * k - bw * 0.05, baca[0] * k - bw * 0.85)
+        tx = kiri + bw / 2
+    sy = min(max(y - f["fokus"] * bh, 0), max(0, maks - bh))
+    sy = max(sy, y + min(h * k / 2, bh * 0.06) - f["bebas"] * bh)  # boleh lewat tepi bawah aplikasi
+    return min(max(tx, bw / 2), lw - bw / 2), sy + bh / 2
+
+
+def gambar_kartu(f, channel, nomor, judul):
+    """Judul bagian tutorial, satu layar penuh dengan warna channel."""
+    w, h = f["video"]
+    im = Image.new("RGB", (w, h), channel["warna_dasar"])
+    d = ImageDraw.Draw(im)
+    warna = max(("#ffffff", "#111111"), key=lambda x: kontras(x, channel["warna_dasar"]))
+    besar, baris = huruf(92, 700), [""]
+    for k in judul.split():
+        if baris[-1] and besar.getlength(f"{baris[-1]} {k}") > w * 0.8:
+            baris.append("")
+        baris[-1] = f"{baris[-1]} {k}".strip()
+    y = h / 2 - len(baris) * 56
+    d.text((w * 0.1, y - 20), f"{'Bagian' if channel['bahasa'] == 'id' else 'Part'} {nomor}", font=huruf(44, 600), fill=channel["warna_aksen"], anchor="ls")
+    for i, b in enumerate(baris):
+        d.text((w * 0.1, y + 56 + i * 112), b, font=besar, fill=warna, anchor="lm")
+    return im
+
+
+def potongan_teks(f, scenes, adegan, batas, bernomor=False):
+    """[(frame mulai, teks, nomor)]. Adegan bernarasi menampilkan caption, adegan hening menampilkan note.
+    Kartu bagian: teks None dan nomor bagiannya. Nomor langkah tutorial mulai lagi dari 1 di tiap bagian."""
+    hasil, langkah, bagian = [], 0, 0
     for s, a, (awal, akhir) in zip(scenes, adegan, batas):
+        if s["template"] == "chapter-card":
+            langkah, bagian = 0, bagian + 1
+            hasil.append((awal, None, bagian))
+            continue
+        langkah += 1
         if a["berkas"]:
-            isi = susun_caption(" ".join(s["text"].replace("*", "").split()), a["bagian"], (akhir - awal) / FPS, f["kolom"])
+            isi = susun_caption(" ".join(s["text"].replace("*", "").split()), a["bagian"], (akhir - awal) / FPS, f["kolom"], pecah_seimbang)
         else:
-            isi = susun_caption(s["layar"], [(0, 1)], (akhir - awal) / FPS, f["kolom"])
+            isi = susun_caption(s["layar"], [(0, 1)], (akhir - awal) / FPS, f["kolom"], pecah_seimbang)
             if len(isi) > 1:
                 raise Gagal(f"{s['id']}: layar terlalu panjang untuk 2 baris x {f['kolom']} karakter")
-        hasil += [(awal + round(c["mulai"] * FPS), c["teks"]) for c in isi]
+        hasil += [(awal + round(c["mulai"] * FPS), c["teks"], langkah if bernomor else None) for c in isi]
     return hasil
 
 
@@ -284,6 +532,19 @@ def huruf(ukuran, tebal=500):
     font = ImageFont.truetype(str(SKILL / "assets/fonts/Inter.ttf"), round(ukuran))
     font.set_variation_by_axes([min(ukuran, 32), tebal] if len(font.get_variation_axes()) == 2 else [tebal])
     return font
+
+
+def tulis_buram(im, xy, teks, font, warna):
+    """Teks satu baris, rata kiri tengah. Bagian yang disamarkan digambar buram."""
+    x, y = xy
+    for potong in re.split(f"({sensor.KOTAK[0]}+)", teks):
+        lebar = font.getlength(potong)
+        if potong.startswith(sensor.KOTAK[0]):
+            tinggi = round(font.size * 1.25)
+            im.paste(sensor.gambar_buram((round(lebar), tinggi)), (round(x), round(y - tinggi / 2)))
+        elif potong:
+            ImageDraw.Draw(im).text((x, y), potong, font=font, fill=warna, anchor="lm")
+        x += lebar
 
 
 def bilah(r, lebar_px, tab):
@@ -320,7 +581,7 @@ def bilah(r, lebar_px, tab):
     judul = judul or r["nama"] or path
     while kecil.getlength(judul) > t1 - t0 - 64 * k and len(judul) > 4:
         judul = judul.removesuffix("...")[:-1].rstrip() + "..."
-    d.text((t0 + 34 * k, y), judul, font=kecil, fill="#1d1d1f", anchor="lm")
+    tulis_buram(im, (t0 + 34 * k, y), judul, kecil, "#1d1d1f")
     d.text((t1 - 14 * k, y), "×", font=kecil, fill="#5f6368", anchor="mm")
     d.text((t1 + 18 * k, y), "+", font=huruf(17 * k), fill="#5f6368", anchor="mm")
     # bilah alamat
@@ -334,7 +595,7 @@ def bilah(r, lebar_px, tab):
     gx, gy = x0 + 18 * k, y + 1.5 * k  # gembok
     d.arc((gx - 4 * k, gy - 10 * k, gx + 4 * k, gy - 2 * k), 180, 360, fill="#5f6368", width=max(1, round(1.6 * k)))
     d.rounded_rectangle((gx - 5.5 * k, gy - 5 * k, gx + 5.5 * k, gy + 4 * k), radius=1.5 * k, fill="#5f6368")
-    d.text((x0 + 34 * k, y), path, font=kecil, fill="#202124", anchor="lm")
+    tulis_buram(im, (x0 + 34 * k, y), path, kecil, "#202124")
     d.line((0, im.height - 1, lebar_px, im.height - 1), fill="#dadce0", width=max(1, round(k)))
     return im
 
@@ -406,7 +667,11 @@ def susun_video(nama, r, scenes, adegan, channel, tujuan):
     batas = list(zip(tanda, tanda[1:]))
     if tanda[-1] / FPS > MAKS_DETIK and nama == "demo-vertikal":
         raise Gagal(f"versi vertikal {tanda[-1] / FPS:.1f} detik, maksimal {MAKS_DETIK}. Kurangi langkah atau pause")
-    teks = potongan_teks(f, scenes, adegan, batas)
+    if tanda[-1] / FPS > MAKS_TUTORIAL:
+        raise Gagal(f"rekaman {tanda[-1] / FPS:.0f} detik, maksimal {MAKS_TUTORIAL}. Pecah jadi satu video per pekerjaan")
+    teks = potongan_teks(f, scenes, adegan, batas, nama == "tutorial")
+    judul = {awal: s["layar"] for (awal, _), s in zip(batas, scenes)}
+    kartu = {awal: gambar_kartu(f, channel, nomor, judul[awal]).tobytes() for awal, isi, nomor in teks if isi is None}
     aksi = [x for x in r["aksi"] if x[0] >= t0]  # login dan persiapan dipotong, jadi tidak ikut kamera
     ax, ay, lebar, tinggi = f["layar"][0], f["layar"][1], f["layar"][2] - f["layar"][0], f["layar"][3] - f["layar"][1]
     k, atas = r["rapat"], round((MENU + TAB + ALAMAT) * r["rapat"])
@@ -416,18 +681,19 @@ def susun_video(nama, r, scenes, adegan, channel, tujuan):
     lh = atas + tinggi_app + gambar_dock.height  # ukuran desktop dalam px rekaman
     if "potong" in f:  # vertikal: jendela tetap seukuran `potong` px halaman, mulai dari pojok kiri atas
         # Dock tidak ikut: ikonnya lebih lebar dari potongan, jadi yang tersisa hanya strip wallpaper kosong.
-        bw = min(f["potong"] * k, (lh - gambar_dock.height) * lebar / tinggi)
+        bw = f["potong"] * k
         bh = bw * tinggi / lebar
+        maks = atas + tinggi_app
+        lh = round(maks + bh)  # di bawah aplikasi: warna pita
     z, cx, cy = 1.0, lw / 2, lh / 2
     if "potong" in f:
         cx, cy = bw / 2, bh / 2
-    kanvas = Image.new("RGB", f["video"], channel["warna_dasar"])
+    kanvas = Image.new("RGB", f["video"], PITA)
     proses = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "{}x{}".format(*f["video"]), "-r", str(FPS), "-i", "-",
          "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
          "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", str(tujuan)], stdin=subprocess.PIPE, stderr=subprocess.PIPE)
     sumber, n_sumber, lama, data, bilah_ini, subtitle = None, None, None, b"", {}, {}
-    di_atas = False
     idx = 0
     try:
         for nf in range(tanda[-1]):
@@ -436,42 +702,47 @@ def susun_video(nama, r, scenes, adegan, channel, tujuan):
                 idx += 1
             path = [p for w, p in r["alamat"] if w <= t][-1]
             tz, tx, ty = (1.0 if "zoom" in f else z), cx, cy
-            for awal, akhir, (x, y, w, h) in aksi:
-                # Horizontal: elemen lebar tidak di-zoom, karena tepinya akan terpotong. Vertikal: selalu ikut.
-                if awal - 0.2 <= t <= akhir + 0.5 and ("potong" in f or w * f["zoom"] < r["lebar"]):
-                    tz, tx, ty = f.get("zoom", 1.0), (x + w / 2) * k, (y + h / 2) * k + atas
-                if awal - 0.2 <= t <= akhir + 0.5:
-                    # Subtitle menyingkir kalau aksi akan berada di bagian bawah video, dihitung dari posisi akhir kamera
-                    # (bukan frame ini) supaya tidak melompat-lompat selama kamera bergerak.
-                    ay_ = (y + h / 2) * k + atas
-                    th = bh if "potong" in f else lh / (tz if tz > 1 else 1)
-                    batas_y = lh - (gambar_dock.height if "potong" in f else 0)
-                    di_atas = (ay_ - min(max(ay_ - th / 2, 0), batas_y - th)) / th > 0.6
-            if "potong" in f:  # target di luar jangkauan membuat kamera terlambat berhenti
-                tx, ty = min(max(tx, bw / 2), lw - bw / 2), min(max(ty, bh / 2), lh - gambar_dock.height - bh / 2)
+            for awal, akhir, (x, y, w, h), baca in aksi:
+                if not awal - 0.2 <= t <= akhir + 0.5:
+                    continue
+                if "potong" in f:
+                    tx, ty = bidik(f, ((x, y, w, h), baca), k, atas, bw, bh, lw, maks)
+                elif w * f["zoom"] < r["lebar"]:  # elemen lebar tidak di-zoom, karena tepinya akan terpotong
+                    tz, tx, ty = f["zoom"], (x + w / 2) * k, (y + h / 2) * k + atas
             z, cx, cy = (a + (b - a) * f["halus"] for a, b in ((z, tz), (cx, tx), (cy, ty)))
             if z < 1.004 and tz == 1:
                 z = 1.0
-            n = max((i for i, (m, _) in enumerate(teks) if m <= nf), default=0)
-            kini = (idx, path, n, di_atas, round(z, 4), round(cx, 1), round(cy, 1))
+            n = max((i for i, (m, *_) in enumerate(teks) if m <= nf), default=0)
+            if teks[n][1] is None:  # kartu bagian menutup layar, langkah di baliknya tidak terlihat
+                data, lama = kartu[teks[n][0]], None
+                proses.stdin.write(data)
+                continue
+            garis = next((i for i, (awal, akhir, _) in enumerate(r["sorot"]) if awal <= t <= akhir), None)
+            kini = (idx, path, n, round(z, 4), round(cx, 1), round(cy, 1), garis)
             if kini != lama:
                 if (idx, path) != n_sumber:
                     if path not in bilah_ini:
                         bilah_ini[path] = bilah(r, lw, path)
-                    sumber = Image.new("RGB", (lw, lh))
+                    sumber = Image.new("RGB", (lw, lh), PITA)
                     sumber.paste(bilah_ini[path], (0, 0))
                     with Image.open(r["frame"][idx][1]) as im:
                         sumber.paste(im.convert("RGB"), (0, atas))
-                    sumber.paste(gambar_dock, (0, atas + tinggi_app))
+                    if "potong" not in f:
+                        sumber.paste(gambar_dock, (0, atas + tinggi_app))
                     n_sumber = idx, path
                 sw, sh = (bw, bh) if "potong" in f else (lw / z, lh / z)
                 sx = min(max(cx - sw / 2, 0), lw - sw)
-                sy = min(max(cy - sh / 2, 0), lh - sh - (gambar_dock.height if "potong" in f else 0))
+                sy = min(max(cy - sh / 2, 0), lh - sh)
                 kanvas.paste(sumber.resize((lebar, tinggi), Image.BICUBIC, box=(sx, sy, sx + sw, sy + sh)), (ax, ay))
+                if garis is not None:
+                    x, y, w, h = r["sorot"][garis][2]
+                    skala = lebar / sw
+                    x0, y0 = ax + (x * k - sx) * skala, ay + (y * k + atas - sy) * skala
+                    ImageDraw.Draw(kanvas).rounded_rectangle((x0 - 9, y0 - 9, x0 + w * k * skala + 9, y0 + h * k * skala + 9),
+                                                             radius=12, outline=channel["warna_aksen"], width=6)
                 if n not in subtitle:
-                    subtitle[n] = gambar_teks(f, teks[n][1])
-                s = subtitle[n]
-                kanvas.paste(s, (round(f["tengah"] - s.width / 2), f["atas"] if di_atas else f["bawah"] - s.height), s)
+                    subtitle[n] = gambar_teks(f, *teks[n][1:], channel["warna_aksen"])
+                kanvas.paste(subtitle[n], f["pita"][:2])
                 data, lama = kanvas.tobytes(), kini
             proses.stdin.write(data)
         _, salah = proses.communicate()
@@ -485,12 +756,16 @@ def susun_video(nama, r, scenes, adegan, channel, tujuan):
     return [(b - a) / FPS for a, b in batas]
 
 
+def format_video(brief):
+    return ["tutorial"] if brief["mode"] == "tutorial" else ["demo", "demo-vertikal"]
+
+
 def rekam(d):
     info = susun(d)
-    scenes = info["sb"]["scenes"]
-    if info["brief"]["mode"] != "demo":
-        raise Gagal("demo_capture.py hanya untuk mode demo")
-    skenario = baca_skenario(d, scenes)
+    scenes, mode = info["sb"]["scenes"], info["brief"]["mode"]
+    if mode not in REKAM_APP:
+        raise Gagal("demo_capture.py hanya untuk mode demo dan tutorial")
+    skenario = baca_skenario(d, scenes) | {"tutorial": mode == "tutorial", "folder": d}
     wajib_disetujui(d, "demo", sidik_berkas(d / "demo.yaml"))
     if bersuara := any(a["berkas"] for a in info["adegan"]):
         wajib_disetujui(d, "audio", info["sidik"])
@@ -505,7 +780,7 @@ def rekam(d):
         tmp = pathlib.Path(tmp)
         (tmp / "frame").mkdir()
         r = rekam_satu(p, skenario, [a["detik"] for a in info["adegan"]], channel["warna_aksen"], tmp / "frame")
-        for nama in sorted(FORMAT, reverse=True):  # vertikal dulu: batas durasinya paling ketat
+        for nama in sorted(format_video(info["brief"]), reverse=True):  # vertikal dulu: batas durasinya paling ketat
             folder = tmp / nama
             folder.mkdir()
             detik = susun_video(nama, r, scenes, info["adegan"], channel, folder / "video.mp4")
@@ -516,23 +791,27 @@ def rekam(d):
                 master(folder / "suara.wav", folder / "suara.m4a")
                 masukan += ["-i", folder / "suara.m4a"]
             ff(*masukan, "-c", "copy", "-t", f"{sum(detik):.4f}", "-movflags", "+faststart", folder / "jadi.mp4")
-            hasil[nama] = (folder / "jadi.mp4", sum(detik))
-        for nama, (f, _) in hasil.items():  # keduanya baru muncul setelah keduanya berhasil
+            hasil[nama] = (folder / "jadi.mp4", sum(detik), detik)
+        for nama, (f, *_) in hasil.items():  # keduanya baru muncul setelah keduanya berhasil
             sementara = build / f"{nama}.part.mp4"
             shutil.copyfile(f, sementara)
             os.replace(sementara, build / f"{nama}.mp4")
-    for nama, (_, detik) in hasil.items():
-        ff("-i", build / f"{nama}.mp4", "-vf", f"fps=1:round=up,scale={320 if nama == 'demo' else 200}:-2,tile=6x{-(-int(detik + 1) // 6)}",
+    for nama, (_, detik, _) in hasil.items():
+        tiap = 3 if mode == "tutorial" else 1  # detik per gambar
+        ff("-i", build / f"{nama}.mp4", "-vf", f"fps=1/{tiap}:round=up,scale={200 if 'potong' in FORMAT[nama] else 320}:-2,tile=6x{-(-int(detik / tiap + 1) // 6)}",
            "-frames:v", "1", "-update", "1", build / f"lembar-{nama}.jpg")
     catat_sidik(d, pratinjau=sidik_video(d))
     peringatan = info["peringatan"]
     if urllib.parse.urlsplit(skenario["base_url"]).hostname not in {"localhost", "127.0.0.1", "::1"}:
         peringatan.append("base_url bukan localhost, pastikan isinya data dummy")
-    return {"tonton": [str(build / f"{n}.mp4") for n in FORMAT], "detik": {n: round(t, 1) for n, (_, t) in hasil.items()}, "peringatan": peringatan}
+    mulai = itertools.accumulate([0, *next(iter(hasil.values()))[2]])
+    bab = [{"mulai": jam(t), "judul": s["layar"]} for t, s in zip(mulai, scenes) if s["template"] == "chapter-card"]
+    return {"tonton": [str(build / f"{n}.mp4") for n in hasil], **({"bab": bab} if bab else {}), "detik": {n: round(t, 1) for n, (_, t, _) in hasil.items()},
+            "sensor": r["sensor"], "peringatan": peringatan}
 
 
 def sidik_video(d):
-    berkas = [d / "build" / f"{n}.mp4" for n in FORMAT]
+    berkas = [d / "build" / f"{n}.mp4" for n in format_video(baca_brief(d))]
     if not all(f.is_file() for f in berkas):
         raise Gagal("rekaman belum ada, jalankan demo_capture.py rekam dulu")
     return hashlib.sha256("".join(map(sidik_berkas, berkas)).encode()).hexdigest()
@@ -542,10 +821,11 @@ def penuh(d):
     wajib_disetujui(d, "pratinjau", sidik_video(d))
     out = d / "out"
     out.mkdir(exist_ok=True)
-    for nama in FORMAT:
+    nama_video = format_video(baca_brief(d))
+    for nama in nama_video:
         probe(d / "build" / f"{nama}.mp4")
         shutil.copyfile(d / "build" / f"{nama}.mp4", out / f"{nama}.mp4")
-    return {"video": [str(out / f"{n}.mp4") for n in FORMAT], "lanjut": "lengkapi metadata, lalu jalankan validate.py"}
+    return {"video": [str(out / f"{n}.mp4") for n in nama_video], "lanjut": "lengkapi metadata, lalu jalankan validate.py"}
 
 
 def main():

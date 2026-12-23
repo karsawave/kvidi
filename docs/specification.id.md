@@ -19,7 +19,7 @@ Untuk `monetisasi`, sumber uang utama adalah video panjang YouTube. Shorts dan p
 | Video panjang | Tidak dirender penuh. Skill membuat paket produksi, lalu pemilik merekam dan mengedit sendiri |
 | Suara | TTS dengan kloning suara pemilik (calon: Gemini 3.8 Flash TTS, dikunci setelah pemilik menilai sampelnya) atau rekaman asli, dipilih per adegan. Tanpa avatar AI |
 | Suara asli | Wajib untuk channel dengan `gameplay: true`. Disarankan untuk pembuka, opini, dan kesimpulan video panjang |
-| Tanpa suara | Hanya untuk Shorts mode demo app, dan wajib ada teks penjelasan di tiap langkah |
+| Tanpa suara | Hanya untuk `demo` dan `tutorial`, dan wajib ada teks penjelasan di tiap langkah |
 | Musik | Hanya file dari YouTube Audio Library yang disediakan pemilik. Versi untuk platform selain YouTube dirender tanpa musik |
 | Mesin render | CLI HyperFrames (Apache-2.0) dengan versi dikunci. Skill bawaan HyperFrames tidak dipasang |
 | 3D | Template Blender yang dijalankan di latar belakang dan diisi lewat JSON. Tanpa Blender MCP |
@@ -46,6 +46,7 @@ Font yang dibundel di `assets/fonts/` (lisensi OFL): Inter untuk teks, JetBrains
 1. **shorts**: video 1080x1920, dirender penuh dari screenshot, rekaman, teks kinetik, dan narasi.
 2. **longform**: paket produksi video panjang (naskah AV, shot list, aset grafis, thumbnail, metadata).
 3. **demo**: membaca repo, menyusun skenario demo, merekam app otomatis dengan Playwright, lalu menghasilkan versi 1920x1080 dan 1080x1920.
+4. **tutorial**: video petunjuk pemakaian aplikasi, direkam seperti demo. Hanya 1920x1080, maksimal 5 menit, dengan bagian dan nomor langkah.
 
 ## Alur dan Gerbang
 
@@ -72,14 +73,14 @@ Gerbang yang gagal menghentikan proses, lalu menulis alasannya ke `build/gate-re
 
 | Gerbang | Lolos jika |
 |---|---|
-| G0 Nilai | `brief.yaml` mengisi `penonton` dan `alasan_tonton`, profil channel sah, `kendala`, `hasil`, dan `pendapat` terisi (kecuali `demo`), dan untuk `monetisasi` juga `sumber_uang` (iklan, affiliate, jasa, atau produk) |
+| G0 Nilai | `brief.yaml` mengisi `penonton` dan `alasan_tonton`, profil channel sah, `kendala`, `hasil`, dan `pendapat` terisi (kecuali `demo` dan `tutorial`), dan untuk `monetisasi` juga `sumber_uang` (iklan, affiliate, jasa, atau produk) |
 | G1 Niche | Dilewati untuk `umum`. `brief.yaml` berisi `autocomplete: ya` dan `lorong-sepi.csv` berisi 10 baris. Lolos jika minimal 5 video berumur lebih dari 12 bulan, ATAU minimal 3 video dari channel di bawah 10.000 subscriber yang views-nya melebihi jumlah subscriber. Gugur jika minimal 7 video dari channel di atas 100.000 subscriber. Aturan gugur mengalahkan aturan lolos |
 | G2 Bukti | Folder `bukti/` berisi minimal satu file screenshot, konfigurasi, atau hasil kerja pemilik |
 | G3 Naskah | Frontmatter `naskah.md` berisi `status: approved` dan `approved_by: pemilik`. Claude hanya mengisinya setelah pemilik menyetujui di chat. Persetujuan dikunci dengan sidik isi (`approved_sha256`) lewat `gate.py setujui`, jadi gugur kalau isi naskah berubah |
 | P1 Audio | Pemilik sudah mendengar `build/audio-preview.wav` dan menyetujuinya |
 | P2 Pratinjau | Pemilik sudah menonton `build/preview.mp4` dan menyetujuinya |
 | G4 Keaslian | Lihat bagian "Aturan Konten" |
-| G5 Redaksi | Tiap aset gambar di storyboard punya daftar `redact` dan bendera `aman: true`. Mode demo memakai `redact_selectors` |
+| G5 Redaksi | Tiap aset gambar di storyboard punya daftar `redact` dan bendera `aman: true`. Berkas teks bukti yang berisi rahasia atau data pribadi ditolak. `demo` dan `tutorial` memakai `redact_selectors` dan sensor data sensitif |
 | G6 Teknis | Lihat bagian "Validasi Teknis" |
 
 ## Aturan Konten (G4)
@@ -90,15 +91,15 @@ Sumber lengkapnya ada di `references/monetisasi.md`, `references/niche.md`, `ref
 - Konsep harus unik. Kemiripan judul plus outline dengan entri di `published.json` (Jaccard token kata) maksimal 0,6.
 - Tidak boleh hanya berupa slideshow gambar atau teks bergulir tanpa narasi.
 - Tanpa avatar atau persona AI.
-- Teks (naskah, caption, judul, deskripsi, tag) tidak mengandung em dash, en dash, elipsis, kata di `references/kata-kasar.txt`, maupun frasa di `references/anti-slop.md`.
+- Teks (naskah, caption, judul, deskripsi, tag) tidak mengandung em dash, en dash, elipsis, kata di `references/kata-kasar.txt`, maupun frasa di `references/anti-slop.md`. Data pribadi (lihat "Sensor Data Sensitif") juga ditolak, kecuali nilai di `data_diizinkan`.
 - Semua channel: tanpa crack, bypass lisensi, IPTV ilegal, media bajakan, atau cara masuk ke sistem tanpa izin.
 - Video game: tanpa kekerasan grafis di thumbnail dan di 15 detik pertama, dan gameplay wajib disertai komentar suara.
 - Shorts bertujuan `monetisasi` wajib punya `related_video` (URL video panjang terkait).
 - Tiap adegan menunjuk file di `bukti/`, kecuali kartu kemasan dan adegan 3D yang menjelaskan konsep tak terlihat.
 - Tiap angka di naskah punya sumber: file bukti atau URL. Tiap URL tercatat di `referensi.md` dengan penerbit, jenis, tanggal dicek, kutipan persis, dan klaim yang didukung (G3 dan G4). Jawaban AI, halaman pencarian, dan Wikipedia ditolak sebagai sumber.
-- Teks layar maksimal 6 kata dan tidak menyalin narasi. Caption dikecualikan.
-- Pembuka tanpa salam, logo, atau basa-basi.
-- Adegan `kinetic-text`, 3D, dan `simulasi-2d` maksimal separuh dari semua adegan, kecuali mode demo.
+- Teks layar maksimal 6 kata (12 untuk langkah `tutorial`) dan tidak menyalin narasi. Caption dikecualikan.
+- Pembuka tanpa salam, logo, atau basa-basi. Hanya `tutorial` yang boleh dibuka dengan `chapter-card`.
+- Adegan `kinetic-text`, 3D, dan `simulasi-2d` maksimal separuh dari semua adegan, kecuali `demo` dan `tutorial`.
 - Topik umum atau kumpulan fakta diubah dulu menjadi hal yang diuji, diukur, atau dikerjakan pemilik. Bagian ini dikerjakan agent, tidak diperiksa skrip.
 
 Peringatan (tidak menggagalkan): layar diam terlalu lama, durasi adegan seragam, template sama 3 kali berturut-turut, urutan template sama persis dengan salah satu dari 3 video terakhir di `published.json`, tempo bicara terlalu cepat, narasi tanpa jeda, volume terlalu datar. G3 juga memperingatkan pola "bukan X tapi Y", tiga serangkai, dan panjang kalimat yang seragam.
@@ -142,7 +143,8 @@ skills/kvidi/
     render.py             storyboard.json ke HyperFrames lalu mp4 (Fase 3)
     thumbnail.py          (Fase 4)
     progress.py           sisa target monetisasi (Fase 4)
-    demo_capture.py       demo.yaml ke rekaman app (Fase 5)
+    demo_capture.py       demo.yaml ke rekaman app, demo atau tutorial (Fase 5)
+    sensor.py, sensor.js  pola data sensitif untuk teks dan halaman yang direkam
     scene3d.py            JSON ke klip Blender (Fase 6)
     simulasi.py           hitungan simulasi-2d
     package.py            naskah AV, shot list, dan checklist upload (Fase 4)
@@ -164,7 +166,7 @@ videos/<slug>/
   naskah.md
   referensi.md           sumber web beserta kutipan persis, hanya kalau memakai URL
   storyboard.json
-  demo.yaml              khusus mode demo
+  demo.yaml              khusus demo dan tutorial
   audio/s01.wav ...      satu file per adegan
   music/                 opsional
   build/                 file sementara
@@ -257,15 +259,37 @@ steps:
 
 - Kredensial hanya dari environment variable. Tidak pernah ditulis ke file atau log.
 - Data yang dipakai hanya data seed atau dummy, tidak pernah data asli.
-- `redact_selectors` ditutup kotak solid sebelum halaman pertama digambar, lalu diperiksa ulang setelah tiap langkah. Blur tidak dipakai karena isinya kadang masih bisa ditebak.
+- `redact_selectors` ditutup blur tiruan sebelum halaman pertama digambar, lalu diperiksa ulang setelah tiap langkah. Blur asli tidak dipakai karena isinya kadang masih bisa ditebak.
 - Teks diketik dengan jeda 80 ms per karakter supaya terbaca di video.
 - Rekaman memakai CDP `Page.startScreencast` (JPEG kualitas 92) dengan timestamp per frame, lalu disusun ulang frame demi frame menjadi 30 fps konstan. Kerapatan piksel diatur lewat `--force-device-scale-factor`, karena screencast mengabaikan pengaturan skala Playwright.
-- Log aksi (timestamp, jenis aksi, bounding box) dipakai untuk zoom otomatis 1,6x ke area aksi (transisi 0,4 detik), posisi subtitle, dan potongan vertikal.
+- Log aksi (timestamp, jenis aksi, bounding box, titik baca) dipakai untuk zoom otomatis 1,6x ke area aksi (transisi 0,4 detik) dan potongan vertikal.
 - Tampilan seperti rekaman layar penuh macOS, tanpa bodi laptop: bilah menu (Browser, File, Edit, View, History, Window, Help, ikon wifi dan baterai, tanggal-jam saat rekaman), browser yang dimaksimalkan (satu tab berisi judul halaman, tombol navigasi, gembok, path tanpa host), lalu Dock berisi siluet aplikasi programmer (folder, browser, terminal, editor kode, git, database, API), bukan logo produk. Tanpa logo Apple atau nama merek browser. Zoom adalah gerakan kamera, jadi seluruh desktop ikut membesar.
 - Kursor berupa panah macOS dengan riak kecil saat klik.
-- Teks `note` dan caption tampil sebagai subtitle di atas gambar (teks putih, kotak hitam transparan) di tengah bawah. Kalau aksi berada di bagian bawah video, subtitle pindah ke atas supaya area yang diklik tidak tertutup.
-- Aplikasi direkam sekali dengan kerapatan 2,4x (1280 px halaman). Versi 1080x1920 adalah potongan desktop tanpa Dock, selebar sekitar 365 px halaman, yang bergeser halus ke area aksi. Kalau tidak ada aksi, potongan diam di posisi terakhir.
+- Teks `note` dan caption punya pita sendiri (putih di atas #14141a pekat), jadi tidak pernah menutupi aplikasi: di bawah Dock untuk 1920x1080, di atas aplikasi untuk 1080x1920, karena bagian bawahnya tertutup tombol dan caption platform. Maksimal 2 baris, 42 atau 26 karakter, dipecah setelah tanda baca atau sebelum kata sambung.
+- Aplikasi direkam sekali dengan kerapatan 2,4x (1280 px halaman). Versi 1080x1920 adalah potongan desktop tanpa Dock, selebar 450 px halaman, yang bergeser halus ke area aksi dan menjaganya di atas tombol platform. Kalau tidak ada aksi, potongan diam di posisi terakhir.
+- Untuk kolom yang lebih lebar dari potongan, kamera mulai dari tepi kiri kolom dan mengikuti ujung tulisan. Editor dengan textarea tersembunyi, misalnya CodeMirror, memakai kotaknya yang terlihat. Kursor berhenti di bawah tulisan.
 - Agent membaca README, route, dan seeder di repo untuk menyusun draft `demo.yaml`. Draft itu wajib disetujui pemilik (setara G3).
+- Langkah: `goto`, `fill`, `click`, `pilih` (memilih opsi, termasuk di TomSelect dan Select2), `upload` (berkas di `bukti/`), `press`, `scroll`, `pause`, `note`, dan `bab` (bagian tutorial).
+
+## Mode Tutorial
+
+`demo.yaml`, persetujuan, dan tampilannya sama dengan demo. Bedanya:
+
+- Satu hasil, `tutorial.mp4`, 1920x1080, maksimal 300 detik. Pekerjaan yang lebih panjang dipecah jadi satu video per pekerjaan.
+- `bab` memulai bagian: kartu satu layar penuh dengan warna channel, dipasangkan dengan adegan `chapter-card`. `note` dipasangkan dengan adegan `demo-clip`.
+- Subtitle memuat nomor langkah yang mulai lagi dari 1 di tiap bagian.
+- Garis berwarna aksen menandai elemen selama 0,9 detik sebelum dipakai.
+- `rekam` mengembalikan waktu mulai tiap bagian (`bab`) untuk deskripsi.
+
+## Sensor Data Sensitif
+
+- Satu daftar pola di `sensor.py` dipakai untuk pemeriksaan teks dan halaman yang direkam: email, nomor HP, NIK atau nomor kartu, NPWP, token, dan IP publik. IP privat dibolehkan.
+- Selama rekaman, `sensor.js` menutup data yang cocok dengan blur tiruan sebelum tiap frame digambar, termasuk di iframe, shadow DOM terbuka, isian, teks SVG, dan data yang datang belakangan. Data di judul tab dan alamat diganti kotak.
+- Blurnya pola acak yang memenuhi seluruh kotak elemen. Isi dan bentuk hurufnya tidak dipakai, jadi dua data berbeda di kotak yang sama menghasilkan gambar yang sama. Data di tengah kalimat ditutup kotak abu-abu rata, karena highlight CSS tidak bisa buram. Lebar kotaknya tetap memberi petunjuk panjang datanya. Kotak `redact` di screenshot memakai pola sejenis.
+- Halaman diperiksa lagi setelah tiap langkah. Kalau masih ada yang terlihat, rekaman dibatalkan.
+- `sensor_kolom` di `demo.yaml` menutup kolom tabel atau isian formulir menurut labelnya, untuk data tanpa pola seperti nama. Label yang tidak pernah ditemukan membatalkan rekaman. `sensor_kecuali` berisi nilai atau jenis yang boleh tampil.
+- Teks di dalam gambar tidak terbaca, jadi pemilik tetap memeriksa pratinjau.
+- Laporan hanya berisi jumlah dan jenis, tidak pernah nilainya.
 
 ## Adegan 3D
 
@@ -303,6 +327,7 @@ Isi `out/`:
 |---|---|
 | Shorts | 1080x1920, 30 fps, H.264 yuv420p, durasi maksimal 58 detik |
 | Aset 16:9 | 1920x1080, 30 fps |
+| Tutorial | 1920x1080, 30 fps, maksimal 300 detik |
 | Audio | AAC 48 kHz, -14 LUFS (toleransi 1), true peak maksimal -1 dBTP |
 | Thumbnail | 1280x720, JPG, di bawah 2 MB, teks maksimal 4 kata |
 | Judul | Maksimal 70 karakter, janji di judul harus terjawab di naskah |
@@ -341,12 +366,14 @@ Isi `out/`:
 - G1: data lolos, gugur, gugur mengalahkan lolos, baris kurang dari 10, autocomplete tidak
 - G2: folder bukti kosong
 - G3: status belum approved, naskah berubah setelah disetujui, URL belum tercatat atau tidak lengkap di `referensi.md`, `referensi.md` berubah setelah disetujui
-- G4: kemiripan di atas 0,6, ada em dash, en dash, atau elipsis, ada kata kasar, Shorts tanpa related_video, mode tanpa suara di luar mode demo, adegan tanpa bukti, angka tanpa sumber, teks layar lebih dari 6 kata, lebih dari separuh adegan hanya teks, 3D, atau simulasi, urutan template berulang, channel gameplay memakai TTS, tujuan umum tanpa related_video tetap lolos
-- G5: gambar tanpa `aman: true`, selector redaksi tidak ditemukan di halaman
+- G4: kemiripan di atas 0,6, ada em dash, en dash, atau elipsis, ada kata kasar, Shorts tanpa related_video, tanpa suara di luar `demo` dan `tutorial`, adegan tanpa bukti, angka tanpa sumber, teks layar lebih dari 6 kata (12 untuk langkah tutorial), data pribadi di naskah, lebih dari separuh adegan hanya teks, 3D, atau simulasi, urutan template berulang, channel gameplay memakai TTS, tujuan umum tanpa related_video tetap lolos
+- G5: gambar tanpa `aman: true`, selector redaksi tidak ditemukan di halaman, data pribadi di berkas teks bukti
 - G6: resolusi salah, durasi lebih dari 58 detik, loudness di luar toleransi, thumbnail 2 MB atau lebih, chapter tidak dimulai dari 00:00, caption dengan lebih dari 3 hashtag, URL sumber tidak ada di deskripsi
 - Simulasi: rumus berbahaya ditolak, hasil sesuai teori (parabola, rugi ruang bebas, difusi, antrean M/M/c), rumus tanpa uji, CSV rusak
 - Render: file audio hilang, file audio rusak, aset gambar hilang, ffmpeg gagal di tengah (tidak ada file mp4 parsial yang tersisa)
-- Demo: elemen tidak ditemukan dalam batas waktu, environment variable kredensial kosong
+- Demo: tulisan yang diketik terlihat di versi vertikal (kolom selebar halaman, tulisan panjang, textarea tersembunyi), subtitle di dalam pitanya, elemen tidak ditemukan dalam batas waktu, environment variable kredensial kosong
+- Tutorial: upload dari luar `bukti/`, `bab` tanpa `chapter-card`, lebih dari 300 detik, pilihan yang tidak terpasang
+- Sensor: semua pola dikenali, angka biasa dibiarkan, data yang datang belakangan, iframe dan shadow DOM, kolom dan label, halaman yang membuang penutupnya, data berbeda menghasilkan blur yang sama (juga di teks SVG)
 
 ## Di Luar Cakupan
 

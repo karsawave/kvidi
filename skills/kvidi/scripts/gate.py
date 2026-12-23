@@ -26,6 +26,8 @@ from dataclasses import dataclass, field
 import yaml
 from PIL import Image
 
+import sensor
+
 REF = pathlib.Path(__file__).resolve().parents[1] / "references"
 KEMASAN = {"title", "chapter-card", "lower-third", "end-card"}
 TEMPLATE3D = {"judul-3d", "alur-3d", "angka-3d"}  # dirender oleh scene3d.py
@@ -33,7 +35,8 @@ SIMULASI = "simulasi-2d"  # dihitung oleh simulasi.py
 TANPA_BUKTI = KEMASAN | TEMPLATE3D | {SIMULASI}
 CERITA = ("kendala", "hasil", "pendapat")  # tanpa ini naskah bisa ditulis siapa saja
 SUMBER_UANG = {"iklan", "affiliate", "jasa", "produk"}
-MODE = {"shorts", "longform", "demo"}
+MODE = {"shorts", "longform", "demo", "tutorial"}
+REKAM_APP = {"demo", "tutorial"}  # direkam dari aplikasinya lewat demo.yaml
 TUJUAN = {"monetisasi", "umum"}
 SUARA = ["rekaman", "tts"]
 GAMBAR = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"}
@@ -281,9 +284,11 @@ def daftar_terlarang():
 
 
 def periksa_teks(teks, asal, peringatan=None, diizinkan=()):
-    """Tanda baca, kata kasar, dan frasa terlarang. Isi URL tidak ikut diperiksa."""
+    """Tanda baca, kata kasar, frasa terlarang, dan data pribadi. Isi URL hanya diperiksa untuk data pribadi."""
+    # Nilainya sengaja tidak ditampilkan.
+    pribadi = [f"{asal}: ada {jenis}, hapus atau tulis di data_diizinkan atas persetujuan pemilik" for jenis in sensor.temukan(teks, diizinkan)]
     teks = re.sub(r"https?://\S+", " ", str(teks or ""))
-    gagal = [f"{asal}: ada {nama}" for pola, nama in
+    gagal = pribadi + [f"{asal}: ada {nama}" for pola, nama in
              (("\u2014", "em dash"), ("\u2013", "en dash"), (r"\u2026|\.\.\.", "elipsis")) if re.search(pola, teks)]
     rata = _rata(teks)
     kasar, frasa = daftar_terlarang()
@@ -310,14 +315,15 @@ def pola_slop(narasi):
 
 
 def izin_kata(brief):
-    nilai = brief.get("kata_diizinkan") or []
-    return [str(k).lower() for k in nilai] if isinstance(nilai, list) else []
+    """Kata dan data (misalnya kontak usaha pemilik) yang boleh tampil di video ini."""
+    nilai = [brief.get(k) or [] for k in ("kata_diizinkan", "data_diizinkan")]
+    return [str(k).lower() for daftar in nilai if isinstance(daftar, list) for k in daftar]
 
 
 # ---------- gerbang ----------
 def g0(d):
     b, h = baca_brief(d), Hasil()
-    cerita = CERITA if b.get("mode") != "demo" else ()  # demo bercerita lewat aplikasinya
+    cerita = CERITA if b.get("mode") not in REKAM_APP else ()  # bercerita lewat aplikasinya
     for kunci in ("penonton", "alasan_tonton", *cerita, *(["sumber_uang"] if monetisasi(b) else [])):
         if not str(b.get(kunci) or "").strip():
             h.gagal.append(f"brief.yaml: {kunci} masih kosong")
@@ -540,8 +546,8 @@ def g4(d):
             h.peringatan.append(f"{i}: menyebut topik rawan, pastikan bukan cara membajak atau menembus akses")
 
         if suara == "tanpa":
-            if mode != "demo" or c["gameplay"]:
-                salah(f"{i}: tanpa suara hanya boleh di mode demo, dan tidak untuk channel gameplay")
+            if mode not in REKAM_APP or c["gameplay"]:
+                salah(f"{i}: tanpa suara hanya boleh di mode demo dan tutorial, dan tidak untuk channel gameplay")
             elif not layar.strip():
                 salah(f"{i}: tanpa suara wajib punya layar")
         elif suara in suara_boleh:
@@ -565,7 +571,7 @@ def g4(d):
         aset, sumber = s.get("assets") or [], s.get("sumber") or []
         bersumber = any(f.startswith(("http://", "https://")) or di_bukti(d, f) for f in aset + sumber)
         # Rekaman demo dibuat dari aplikasinya sendiri, jadi buktinya adalah rekaman itu.
-        if template not in TANPA_BUKTI and not (template == "demo-clip" and mode == "demo"):
+        if template not in TANPA_BUKTI and not (template == "demo-clip" and mode in REKAM_APP):
             for f in aset:
                 if not di_bukti(d, f):
                     salah(f"{i}: aset {f} harus ada di dalam bukti/")
@@ -578,8 +584,9 @@ def g4(d):
             salah(f"{i}: ada angka tanpa sumber (berkas bukti atau URL)")
 
         kl, kt = kata(layar), kata(teks)
-        if len(layar.split()) > 6:
-            salah(f"{i}: teks layar {len(layar.split())} kata, maksimal 6")
+        maks = 12 if mode == "tutorial" and template == "demo-clip" else 6  # petunjuk langkah butuh kalimat utuh
+        if len(layar.split()) > maks:
+            salah(f"{i}: teks layar {len(layar.split())} kata, maksimal {maks}")
         if len(kl) >= 3 and any(kt[j:j + len(kl)] == kl for j in range(len(kt))):
             salah(f"{i}: teks layar menyalin narasi")
 
@@ -589,12 +596,12 @@ def g4(d):
 
     if SALAM.match(str(scenes[0].get("text") or "")):
         salah("pembuka memakai salam, mulai dari masalah atau hasil")
-    if str(scenes[0].get("template")) in KEMASAN:
+    if str(scenes[0].get("template")) in KEMASAN and mode != "tutorial":  # tutorial boleh dibuka judul bagiannya
         salah("pembuka memakai kartu kemasan, mulai dari bukti atau teks hook")
     if all(str(s.get("template")) in TANPA_BUKTI for s in scenes) and not any(data_ukur):
         salah("semua adegan hanya kemasan, isi utama harus hasil kerja pemilik")
     teks_saja = sum(str(s.get("template")) in TEMPLATE3D | {"kinetic-text", SIMULASI} for s in scenes) - sum(data_ukur)
-    if mode != "demo" and teks_saja * 2 > len(scenes):
+    if mode not in REKAM_APP and teks_saja * 2 > len(scenes):
         salah(f"{teks_saja} dari {len(scenes)} adegan hanya teks, 3D, atau simulasi, maksimal separuh. Tambah adegan yang memperlihatkan bukti")
     if len(scenes) > 2 and not any("[jeda" in a.get("narasi", "") for a in naskah.values()):
         h.peringatan.append("narasi tanpa satu pun [jeda], kemungkinan terdengar datar")
@@ -617,7 +624,7 @@ def cek_kotak(d, i, f, kotak, h):
 
 
 def g5(d):
-    h = Hasil()
+    h, izin = Hasil(), izin_kata(baca_brief(d))
     for s in baca_storyboard(d)["scenes"]:
         i, aset, kotak = s.get("id"), s.get("assets") or [], s.get("redact")
         if not aset:
@@ -637,12 +644,13 @@ def g5(d):
             if pathlib.Path(f).suffix.lower() in GAMBAR | BINER or not (d / f).is_file():
                 continue
             for n, baris in enumerate(baca(d / f).splitlines(), 1):
-                if RAHASIA.search(baris):  # nilainya sengaja tidak ditampilkan
-                    h.gagal.append(f"{i}: {f} baris {n} tampak berisi rahasia atau email")
-    if baca_brief(d).get("mode") == "demo":
+                if RAHASIA.search(baris) or sensor.temukan(baris, izin):  # nilainya sengaja tidak ditampilkan
+                    h.gagal.append(f"{i}: {f} baris {n} tampak berisi rahasia atau data pribadi")
+    if baca_brief(d).get("mode") in REKAM_APP:
         demo = baca_yaml(baca(d / "demo.yaml"), "demo.yaml")
         if not isinstance(demo.get("redact_selectors"), list):
             h.gagal.append("demo.yaml: redact_selectors wajib berupa daftar, tulis [] kalau tidak ada")
+        h.gagal += sensor.salah_aturan(demo)
         langkah = demo.get("steps")
         if not isinstance(langkah, list) or not langkah:
             h.gagal.append("demo.yaml: steps wajib berupa daftar langkah")

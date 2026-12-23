@@ -2,7 +2,7 @@
 slug:
 channel:                   # salah satu kunci di channels.json
 tujuan: monetisasi         # monetisasi, umum. Dipilih pemilik
-mode: longform             # longform, shorts, demo
+mode: longform             # longform, shorts, demo, tutorial
 
 # G0 Nilai
 penonton:                  # siapa, sedang mengalami masalah apa
@@ -22,4 +22,5 @@ pendapat:                  # penilaian pemilik yang bisa dibantah, misalnya kapa
 
 related_video:             # wajib untuk shorts bertujuan monetisasi
 kata_diizinkan: []         # kata di kata-kasar.txt yang wajar di video ini, atas persetujuan pemilik
+data_diizinkan: []         # kontak usaha yang boleh tampil, misalnya email atau nomor WhatsApp, atas persetujuan pemilik
 pelafalan: {}              # contoh: { nginx: "enjin eks" }

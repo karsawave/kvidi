@@ -33,7 +33,7 @@ Skill menolak render jika: **[gerbang]**
 
 1. Isi utama video bukan rekaman layar, screenshot, konfigurasi, atau hasil kerja pemilik sendiri. Template skill hanya dipakai untuk kemasan: intro, kartu bab, lower third, end screen.
 2. Konsep video sama dengan video yang sudah terbit. Tiap video wajib punya masalah, langkah, dan hasil yang berbeda. Skill membandingkan judul dan outline dengan daftar video yang sudah terbit.
-3. Video hanya berisi slideshow gambar atau teks bergulir tanpa narasi. Mode tanpa suara hanya boleh untuk Shorts demo app yang memperlihatkan alur nyata app dengan teks penjelasan di tiap langkah.
+3. Video hanya berisi slideshow gambar atau teks bergulir tanpa narasi. Mode tanpa suara hanya boleh untuk demo dan tutorial app yang memperlihatkan alur nyata app dengan teks penjelasan di tiap langkah.
 4. Naskah belum direvisi dan disetujui pemilik.
 5. Ada avatar atau persona AI yang tampil sebagai manusia, apa pun topiknya. TTS dengan kloning suara pemilik boleh, karena isi dan sudut pandangnya tetap milik pemilik.
 

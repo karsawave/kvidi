@@ -109,14 +109,18 @@ def test_checklist_gameplay_dan_affiliate():
 
 def test_thumbnail(lf):
     Image.new("RGB", (1600, 900), "white").save(lf.dir / "bukti/dashboard.png")
+    f = lf.dir / "out/thumbnail.jpg"
+
+    def buram():
+        thumbnail.buat(lf.dir)
+        with Image.open(f) as im:
+            return sum(n for n, c in im.convert("RGB").getcolors(1280 * 720) if min(c) > 100 and max(c) < 225 and c[2] > c[0] + 6)
+    tanpa = buram()
     lf.sb["thumbnail"]["redact"] = [{"x": 1200, "y": 400, "w": 200, "h": 100}]
     lf.simpan()
-    thumbnail.buat(lf.dir)
-    f = lf.dir / "out/thumbnail.jpg"
+    assert buram() > tanpa + 2000  # kotak sensor ikut tercetak
     assert validate.cek_thumbnail(f) == []
     with Image.open(f) as im:
-        warna = im.convert("RGB").getcolors(1280 * 720)
-        assert sum(n for n, c in warna if max(c) < 8) > 2000  # kotak sensor ikut tercetak
         assert im.convert("RGB").getpixel((5, 5)) == pytest.approx((15, 23, 42), abs=6)
     with Image.open(lf.dir / "build/thumbnail-200.png") as im:
         assert im.width == 200

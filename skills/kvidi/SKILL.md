@@ -1,6 +1,6 @@
 ---
 name: kvidi
-description: kvidi (Karsa Wave Video). Gunakan skill ini untuk merencanakan, menulis, membuat, atau memeriksa video tentang topik apa pun, untuk channel atau brand mana pun, di YouTube, Shorts, TikTok, Instagram Reels, dan Facebook. Cakupannya naskah, storyboard, narasi TTS atau rekaman, Shorts, paket produksi video panjang, demo aplikasi dari sebuah repo, thumbnail, judul, deskripsi, dan caption sosmed. Cocok untuk channel yang mengejar monetisasi maupun video umum seperti promosi produk, tutorial, dan portofolio. Pakai juga saat pengguna menyebut ide video, hook, retensi, syarat monetisasi YPP, atau meminta "bikin konten dari project ini" tanpa menyebut nama skill. Jangan dipakai untuk stock footage, artikel blog, atau sekadar mengompres dan mengonversi berkas video.
+description: kvidi (Karsa Wave Video). Gunakan skill ini untuk merencanakan, menulis, membuat, atau memeriksa video tentang topik apa pun, untuk channel atau brand mana pun, di YouTube, Shorts, TikTok, Instagram Reels, dan Facebook. Cakupannya naskah, storyboard, narasi TTS atau rekaman, Shorts, paket produksi video panjang, demo dan tutorial aplikasi dari sebuah repo, thumbnail, judul, deskripsi, dan caption sosmed. Cocok untuk channel yang mengejar monetisasi maupun video umum seperti promosi produk, tutorial, dan portofolio. Pakai juga saat pengguna menyebut ide video, hook, retensi, syarat monetisasi YPP, atau meminta "bikin konten dari project ini" tanpa menyebut nama skill. Jangan dipakai untuk stock footage, artikel blog, atau sekadar mengompres dan mengonversi berkas video.
 compatibility: Butuh uv dan Python 3.11+. Render butuh ffmpeg dan Node.js 22.19+. TTS butuh GEMINI_API_KEY. Demo butuh Chromium Playwright. 3D butuh Blender 4.2+.
 metadata:
   version: "0.6.0"
@@ -25,7 +25,7 @@ Profil ada di `channels.json`, di folder kerja yang juga berisi `videos/`. Kalau
 
 ## Status alat
 
-Versi 0.6.0 bisa membuat Shorts, paket video panjang, demo aplikasi, dan adegan 3D (`judul-3d`, `alur-3d`, `angka-3d`). Shorts juga bisa memakai `simulasi-2d`: gerak dari rumus, sebaran banyak titik, dan grafik dari rumus atau CSV (`references/simulasi.md`). 3D hanya lewat template itu: isi parameternya di storyboard, jangan menulis kode Blender atau mesin render pengganti.
+Versi 0.6.0 bisa membuat Shorts, paket video panjang, demo dan tutorial aplikasi, dan adegan 3D (`judul-3d`, `alur-3d`, `angka-3d`). Shorts juga bisa memakai `simulasi-2d`: gerak dari rumus, sebaran banyak titik, dan grafik dari rumus atau CSV (`references/simulasi.md`). 3D hanya lewat template itu: isi parameternya di storyboard, jangan menulis kode Blender atau mesin render pengganti.
 
 ```
 uv run scripts/gate.py cek videos/<slug> --sampai G2      # G0 sampai G5, hentikan di gerbang yang dibutuhkan
@@ -34,8 +34,8 @@ uv run scripts/tts.py buat videos/<slug>                  # adegan tts ke audio/
 uv run scripts/render.py audio videos/<slug>              # lalu P1
 uv run scripts/render.py pratinjau videos/<slug>          # lalu P2
 uv run scripts/render.py penuh videos/<slug>              # out/*.mp4
-uv run scripts/demo_capture.py rekam videos/<slug>        # demo: setelah --tahap demo (dan P1 kalau bernarasi), lalu P2
-uv run scripts/demo_capture.py penuh videos/<slug>        # demo: out/demo.mp4 dan out/demo-vertikal.mp4
+uv run scripts/demo_capture.py rekam videos/<slug>        # demo dan tutorial: setelah --tahap demo (dan P1 kalau bernarasi), lalu P2
+uv run scripts/demo_capture.py penuh videos/<slug>        # demo: out/demo.mp4 dan out/demo-vertikal.mp4. tutorial: out/tutorial.mp4
 uv run scripts/render.py kartu videos/<slug>              # longform: intro, chapter, end card, lower third, klip 3d-<id>
 uv run scripts/simulasi.py hitung videos/<slug> s03       # angka hasil simulasi-2d untuk naskah
 uv run scripts/scene3d.py cek                             # Blender 4.2+ terpasang
@@ -57,6 +57,7 @@ Pemasangan sekali saja, sebelum render atau demo: `npm ci --ignore-scripts --pre
 | Video vertikal singkat | `shorts` | `references/shorts.md` |
 | Video panjang | `longform`: paket produksi, bukan video jadi | `references/longform.md` |
 | Memamerkan aplikasi atau repo | `demo` | `references/demo.md` |
+| Mengajari orang memakai aplikasi, langkah demi langkah | `tutorial`: 16:9, sampai 5 menit | `references/demo.md`, termasuk bagian "Mode tutorial" |
 
 Kalau tidak jelas, pilih `longform` untuk `monetisasi`, lalu usulkan satu Shorts yang menuju ke sana. Untuk `umum`, tanyakan di mana videonya akan ditonton.
 
@@ -86,11 +87,11 @@ Gerbang yang gagal menghentikan alur. Perbaiki penyebabnya di bahan atau naskah,
 
 | Gerbang | Lolos jika |
 |---|---|
-| G0 Nilai | `penonton` dan `alasan_tonton` terisi spesifik, `kendala`, `hasil`, dan `pendapat` terisi (kecuali demo), profil channel sah, dan `sumber_uang` terisi untuk `monetisasi` |
+| G0 Nilai | `penonton` dan `alasan_tonton` terisi spesifik, `kendala`, `hasil`, dan `pendapat` terisi (kecuali demo dan tutorial), profil channel sah, dan `sumber_uang` terisi untuk `monetisasi` |
 | G1 Niche | Uji Lorong Sepi lolos. Dilewati untuk `umum` |
 | G2 Bukti | `bukti/` berisi minimal satu hasil kerja pemilik |
 | G3 Naskah | Tiap URL tercatat lengkap di `referensi.md`, lalu pemilik menyetujui naskah beserta sumbernya |
-| G4 Keaslian | Lolos `references/anti-slop.md` dan butir **[gerbang]** di `references/monetisasi.md`. Bandingkan judul dan outline dengan `published.json`. Adegan teks, 3D, dan simulasi maksimal separuh (kecuali demo) |
+| G4 Keaslian | Lolos `references/anti-slop.md` dan butir **[gerbang]** di `references/monetisasi.md`. Bandingkan judul dan outline dengan `published.json`. Adegan teks, 3D, dan simulasi maksimal separuh (kecuali demo dan tutorial) |
 | G5 Redaksi | Tiap gambar sudah dilihat, data sensitif masuk `redact`, dan `aman: true` |
 | P1, P2 | Pemilik menyetujui audio, lalu pratinjau |
 | G6 Teknis | Resolusi, durasi, loudness, metadata, dan caption sesuai batas, dan deskripsi memuat semua URL sumber |
@@ -102,7 +103,8 @@ Gerbang yang gagal menghentikan alur. Perbaiki penyebabnya di bahan atau naskah,
 - **Jangan mengarang pengalaman.** Kalau naskah butuh kendala, angka, atau pendapat yang tidak ada di `bukti/`, tanya pemilik. Cerita rekaan merusak kepercayaan dan melanggar syarat konten autentik.
 - **Jangan mengutip dari ingatan.** Buka tiap sumber sebelum mencatatnya. Skrip hanya memeriksa kelengkapan catatan, bukan kebenaran halamannya.
 - **Lihat setiap gambar sebelum memberi `aman: true`.** Cari API key, token, email, IP publik, domain internal, nama pelanggan, dan tab browser.
-- **Tutup data sensitif dengan kotak solid.** Blur kadang masih bisa ditebak.
+- **Sensor otomatis tidak mengenali nama orang dan teks di dalam gambar.** Tutup kolom nama lewat `sensor_kolom`, dan periksa pratinjaunya dengan mata.
+- **Tutup data sensitif lewat `redact`, `redact_selectors`, atau `sensor_kolom`.** Blurnya dibuat dari pola acak. Jangan memburamkan gambar sendiri, karena blur dari isi asli kadang masih bisa ditebak.
 - **Kredensial hanya dari environment variable.** Jangan menulisnya ke file, log, atau chat.
 - **TTS mengirim data ke Google.** `tts.py suara-baru` mengunggah rekaman suara pemilik, jadi jalankan hanya atas permintaan pemilik.
 - **Tujuan dipilih pemilik.** Jangan mengganti `monetisasi` menjadi `umum` supaya gerbang yang gagal terlewati.

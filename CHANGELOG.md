@@ -4,6 +4,13 @@
 - kvidi stands for Karsa Wave Video; the full name is in the skill title, description, and docs
 - `AGENTS.md` is English, and the specification is available in English (`docs/specification.md`) and Indonesian (`docs/specification.id.md`)
 - 2D simulations for Shorts (`simulasi-2d`): motion from formulas, diffusion, contagion, and queue models, and charts from formulas or your CSV. Formulas need a source and a test against known values, and the screen always says it is a simulation
+- `tutorial` mode: how-to videos of a web app in 1920x1080, up to 5 minutes, with section cards (`bab`), numbered steps, and an outline around the element to use
+- App recordings: subtitles have their own band and no longer cover the app, lines break at natural points, and the vertical version follows the typed text in wide form fields instead of the middle of the field
+- `demo.yaml` has two new steps: `pilih` (choose an option, also in TomSelect and Select2) and `upload` (a file from `bukti/`)
+- Covered data looks blurred instead of black, in app recordings and in `redact` boxes on screenshots. The blur is a random pattern, not made from the real content
+- Fixed: text inside SVG stayed readable when a `redact_selectors` entry pointed to it
+- Sensitive data sensor for app recordings: email addresses, phone numbers, NIK, NPWP, card numbers, tokens, and public IP addresses are covered automatically, and the recording is cancelled if one stays visible. `sensor_kolom` covers columns and fields by label, and `sensor_kecuali` lists exceptions
+- **Breaking:** the gates reject the same personal data in scripts, metadata, captions, and evidence text files. Allow your own business contact in `data_diizinkan` in `brief.yaml`
 - **Breaking:** web sources must be recorded in `referensi.md` with publisher, type, date checked, exact quote, and the claim they support (`references/sumber.md`). G3 and G4 reject unrecorded URLs, AI answers, search pages, and Wikipedia. The record is locked when you approve the script, and G6 requires every source URL in the description
 - **Breaking:** G0 requires `kendala`, `hasil`, and the new `pendapat` in `brief.yaml` for `shorts` and `longform`
 - G4 rejects videos where more than half of the scenes are text or 3D, and warns when the template order repeats a recent video. G3 warns about common AI sentence patterns. G6 checks captions for TikTok, Instagram, and Facebook
