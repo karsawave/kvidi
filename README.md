@@ -1,4 +1,4 @@
-# kvidi · Karsa Wave Video
+# kvidi
 
 [![check](https://github.com/karsawave/kvidi/actions/workflows/check.yml/badge.svg)](https://github.com/karsawave/kvidi/actions/workflows/check.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -125,4 +125,6 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 
 Read [AGENTS.md](AGENTS.md) for the working rules and test commands.
 
-kvidi is released under the [MIT license](LICENSE). The bundled Inter and JetBrains Mono fonts use the SIL Open Font License. HyperFrames and GSAP are installed from npm under their own licenses.
+## License
+
+[MIT](LICENSE). The bundled Inter and JetBrains Mono fonts use the SIL Open Font License. HyperFrames and GSAP are installed from npm under their own licenses.

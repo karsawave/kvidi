@@ -28,6 +28,7 @@
 - Evals: four task scenarios and 20 trigger queries in `skills/kvidi/evals/`
 - `kvidi-runner` subagent (`agents/kvidi-runner.md`): runs kvidi in its own context and stops for every answer and approval. [kwav](https://github.com/karsawave/kwav) uses it for `/kwav video`
 - Claude Code plugin files, CI, release workflow, MIT license, and docs in English and Indonesian
+- README: same title, badges, and section layout as GuShot
 
 ## kvidi 0.6.0 · 2026-12-22
 - First version: gates G0 to G6, TTS with the owner's cloned voice, Shorts rendering, long-form production packages, app demo recording, and 3D scenes
