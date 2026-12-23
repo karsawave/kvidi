@@ -1,6 +1,6 @@
 {
   "name": "kvidi",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Plan, write, render, and check videos from real work: Shorts, long-form packages, and app demos. Works in Indonesian.",
   "author": { "name": "karsawave" },
   "license": "MIT",

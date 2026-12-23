@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## kvidi 0.7.0 · 2026-12-23
 - kvidi stands for Karsa Wave Video; the full name is in the skill title, description, and docs
 - `AGENTS.md` is English, and the specification is available in English (`docs/specification.md`) and Indonesian (`docs/specification.id.md`)
 - 2D simulations for Shorts (`simulasi-2d`): motion from formulas, diffusion, contagion, and queue models, and charts from formulas or your CSV. Formulas need a source and a test against known values, and the screen always says it is a simulation
