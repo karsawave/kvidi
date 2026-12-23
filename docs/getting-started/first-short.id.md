@@ -20,6 +20,7 @@ video-saya/
       brief.yaml         tujuan, penonton, dan cerita Anda
       bukti/             bukti kerja: screenshot, konfigurasi
       naskah.md          naskah yang Anda setujui
+      referensi.md       sumber web dan kutipannya, kalau dipakai
       storyboard.json    satu isian per adegan
       audio/
       build/             pratinjau dan gate-report.md

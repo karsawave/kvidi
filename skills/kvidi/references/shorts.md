@@ -39,7 +39,7 @@ suara: tts
 gaya: santai, puas
 ```
 
-Format ini dipakai semua mode. Yang diucapkan ada di `narasi`, dan berkas di `bukti` pindah ke `assets` atau `sumber` di storyboard.
+Format ini dipakai semua mode. Yang diucapkan ada di `narasi`, dan berkas di `bukti` pindah ke `assets` atau `sumber` di storyboard. `bukti` juga boleh memuat URL, dipisah koma dan spasi, asalkan tercatat di `referensi.md` (`references/sumber.md`).
 
 `layar` boleh kosong. Kalau gambar sudah jelas, teks tambahan hanya mengganggu.
 

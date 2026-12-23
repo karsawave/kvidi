@@ -10,7 +10,7 @@ Simulasi adalah penjelasan, bukan bukti. Pasangkan dengan hasil ukur atau percob
 
 ## Aturan untuk semua jenis
 
-- `sumber` wajib: URL atau berkas tempat rumus, model, dan nilainya berasal. Jangan memakai rumus dari ingatan tanpa sumber.
+- `sumber` wajib: URL atau berkas tempat rumus, model, dan nilainya berasal. Jangan memakai rumus dari ingatan tanpa sumber. URL dicatat di `referensi.md` sejak tahap naskah (`references/sumber.md`).
 - `penyederhanaan` wajib, maksimal 60 karakter. Tampil di layar sebagai "Simulasi, <penyederhanaan>". Sebut yang paling memengaruhi hasil, misalnya "tanpa hambatan udara".
 - `uji` wajib untuk tiap rumus: titik yang hasilnya sudah diketahui **dari sumber**, bukan dari rumus itu sendiri. Meleset lebih dari sekitar 1% ditolak.
 - Angka di narasi disalin dari `simulasi.py hitung videos/<slug> s03`, bukan dikira-kira dari gambar.

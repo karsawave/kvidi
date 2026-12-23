@@ -99,6 +99,8 @@ The plugin includes the `kvidi-runner` subagent ([agents/kvidi-runner.md](agents
 
 A second subagent, `kvidi-editor` ([agents/kvidi-editor.md](agents/kvidi-editor.md)), checks each script against your evidence before you are asked to approve it. It can only read files.
 
+Facts from the web need a source that was opened: the publisher, date, and exact quote go into `referensi.md`, and the URL goes into the video description. The gates check that the record is complete, not that the page is right, so open each URL yourself before you approve the script.
+
 ## Documentation
 
 1. [Your first Shorts](docs/getting-started/first-short.md)

@@ -9,6 +9,7 @@ Dikerjakan setelah `gate.py cek --sampai G3` hanya menyisakan "belum disetujui",
 ## Yang diperiksa
 
 1. **Cocokkan klaim.** Buka berkas bukti untuk tiap angka, nama, urutan kejadian, dan sebab akibat. Baca isinya, jangan percaya nama berkas. Lihat juga gambarnya.
+   Untuk klaim dari web, cocokkan narasi dengan `kutipan` di `referensi.md` memakai aturan di `references/sumber.md`. Klaim yang lebih kuat dari kutipannya, sumber yang tidak layak, atau klaim kesehatan, keuangan, hukum, dan keselamatan dengan kurang dari dua sumber independen masuk `salah`.
    Untuk simulasi, cocokkan juga angka di narasi dengan `simulasi` di storyboard kalau sudah ada, dan pastikan tidak diceritakan sebagai kejadian nyata.
 2. **Baca sebagai orang asing.** Baca dari atas satu kali, tanpa membaca ulang. Catat kalimat pertama yang membuat ingin menggeser layar, dan istilah pertama yang tidak dimengerti penonton di `brief.yaml`.
 3. **Cek janji.** Tunjuk adegan yang menjawab hook. Kalau jawabannya datang sebelum ada alasan untuk menunggu, atau tidak pernah datang, catat.
@@ -23,7 +24,7 @@ Dikerjakan setelah `gate.py cek --sampai G3` hanya menyisakan "belum disetujui",
 | s02 | salah | "tiga jam" | catatan.txt baris 4 menulis dua jam |
 | s04 | saran | Penonton bisa pergi di sini | Mengulang isi s03 |
 
-Tidak bisa dicek: s05, sumbernya URL
+Hanya dicocokkan dengan kutipan, halamannya belum dibuka: s05
 Kalimat terkuat: s03
 ```
 

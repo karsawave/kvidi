@@ -369,6 +369,8 @@ def test_g4_angka_tanpa_sumber(p):
     gagal(p, "G4", "s02: ada angka")
     p.sb["scenes"][1]["sumber"] = ["https://contoh.id/data"]
     p.simpan()
+    gagal(p, "G4", "https://contoh.id/data belum dicatat")
+    p.referensi("https://contoh.id/data")
     lolos(p, "G4")
 
 

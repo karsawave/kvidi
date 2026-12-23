@@ -97,6 +97,8 @@ Plugin ini berisi subagent `kvidi-runner` ([agents/kvidi-runner.md](agents/kvidi
 
 Subagent kedua, `kvidi-editor` ([agents/kvidi-editor.md](agents/kvidi-editor.md)), mencocokkan tiap naskah dengan bukti Anda sebelum Anda diminta menyetujuinya. Subagent ini hanya bisa membaca file.
 
+Fakta dari web butuh sumber yang benar-benar dibuka: penerbit, tanggal, dan kutipan persisnya masuk ke `referensi.md`, dan URL-nya masuk ke deskripsi video. Gerbang memeriksa kelengkapan catatannya, bukan kebenaran halamannya, jadi buka sendiri tiap URL sebelum menyetujui naskah.
+
 ## Dokumentasi
 
 1. [Shorts pertama](docs/getting-started/first-short.id.md)

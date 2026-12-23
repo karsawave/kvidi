@@ -66,7 +66,7 @@ Semua file satu video ada di `videos/<slug>/`. Salin daftar ini dan tandai sambi
 
 ```
 - [ ] 1. brief.yaml dari assets/brief.yaml, lalu G0, G1, G2
-- [ ] 2. naskah.md, editor kritis, lalu G3
+- [ ] 2. naskah.md dan referensi.md, editor kritis, lalu G3
 - [ ] 3. storyboard.json, lalu G4 dan G5
 - [ ] 4. Audio per adegan, lalu P1
 - [ ] 5. Pratinjau, lalu P2
@@ -75,7 +75,7 @@ Semua file satu video ada di `videos/<slug>/`. Salin daftar ini dan tandai sambi
 ```
 
 1. **Brief.** Kalau topiknya umum atau berupa kumpulan fakta, baca "Topik generik" di `references/anti-slop.md` dan ubah sudutnya bersama pemilik dulu. Isi dari bahan yang ada. Tanyakan hanya yang tidak bisa ditemukan, maksimal 5 pertanyaan sekaligus. Untuk tujuan `monetisasi`, baca `references/niche.md` untuk G1.
-2. **Naskah.** Format `naskah.md` untuk semua mode ada di `references/shorts.md`. Baca semua isi `bukti/` dulu, lalu `references/copywriting.md`, `references/anti-slop.md`, `references/suara.md`, dan `references/tontonan.md`. Tulis 3 hook yang berbeda mekanismenya, pilih satu, dan jelaskan alasannya dalam satu kalimat. Jalankan `--sampai G3` dan bereskan semua kegagalan teks. Kerjakan juga "Uji naskah" di `references/anti-slop.md` dan pertimbangkan peringatannya. Setelah itu jalankan editor kritis di konteks terpisah (`references/editor.md`), bereskan temuannya, lalu minta persetujuan pemilik dengan tiga catatan yang diminta di sana.
+2. **Naskah.** Format `naskah.md` untuk semua mode ada di `references/shorts.md`. Baca semua isi `bukti/` dulu, lalu `references/copywriting.md`, `references/anti-slop.md`, `references/suara.md`, dan `references/tontonan.md`. Untuk fakta dari luar pengalaman pemilik, ikuti `references/sumber.md` dan catat tiap URL di `referensi.md`. Tulis 3 hook yang berbeda mekanismenya, pilih satu, dan jelaskan alasannya dalam satu kalimat. Jalankan `--sampai G3` dan bereskan semua kegagalan teks. Kerjakan juga "Uji naskah" di `references/anti-slop.md` dan pertimbangkan peringatannya. Setelah itu jalankan editor kritis di konteks terpisah (`references/editor.md`), bereskan temuannya, lalu minta persetujuan pemilik dengan tiga catatan yang diminta di sana.
 3. **Storyboard.** `text` dan `layar` disalin dari naskah yang disetujui, karena G4 menolak yang berbeda. Pilih gambarnya sebagai sutradara dengan `references/sutradara.md`. Formatnya ada di `references/storyboard.md`. Tiap adegan menunjuk bukti yang membenarkan kalimatnya. Baca `references/monetisasi.md` untuk G4.
 4. **Audio dan pratinjau.** Sebelum meminta P2, lihat sendiri `build/lembar.jpg` dan `still-*.jpg`, lalu bereskan peringatan skrip. Minta pemilik mendengar dan menonton. Pertanyaan untuk P2: "Di detik berapa kamu ingin menggeser layar?"
 5. **Paket upload.** Baca `references/metadata.md` dan bagian judul, ajakan, serta caption di `references/copywriting.md`, lalu tulis `out/metadata.md`. Berkas lain dibuat `package.py` dan `thumbnail.py`. Lihat `build/thumbnail-200.png`: kalau teks atau gambarnya tidak terbaca, ganti. Untuk TikTok, Instagram, atau Facebook, baca juga `references/platform.md`.
@@ -89,17 +89,18 @@ Gerbang yang gagal menghentikan alur. Perbaiki penyebabnya di bahan atau naskah,
 | G0 Nilai | `penonton` dan `alasan_tonton` terisi spesifik, `kendala`, `hasil`, dan `pendapat` terisi (kecuali demo), profil channel sah, dan `sumber_uang` terisi untuk `monetisasi` |
 | G1 Niche | Uji Lorong Sepi lolos. Dilewati untuk `umum` |
 | G2 Bukti | `bukti/` berisi minimal satu hasil kerja pemilik |
-| G3 Naskah | Pemilik menyetujui naskah |
+| G3 Naskah | Tiap URL tercatat lengkap di `referensi.md`, lalu pemilik menyetujui naskah beserta sumbernya |
 | G4 Keaslian | Lolos `references/anti-slop.md` dan butir **[gerbang]** di `references/monetisasi.md`. Bandingkan judul dan outline dengan `published.json`. Adegan teks, 3D, dan simulasi maksimal separuh (kecuali demo) |
 | G5 Redaksi | Tiap gambar sudah dilihat, data sensitif masuk `redact`, dan `aman: true` |
 | P1, P2 | Pemilik menyetujui audio, lalu pratinjau |
-| G6 Teknis | Resolusi, durasi, loudness, metadata, dan caption sesuai batas |
+| G6 Teknis | Resolusi, durasi, loudness, metadata, dan caption sesuai batas, dan deskripsi memuat semua URL sumber |
 
 ## Jebakan
 
 - **Persetujuan hanya dari pemilik.** Jalankan `setujui` hanya setelah pemilik menyetujui naskah, audio, atau pratinjau itu di chat. Perintah itu mengunci isinya, jadi perubahan sekecil apa pun butuh persetujuan baru.
 - **Skrip tidak melihat dan tidak memahami.** Gerbang lolos bukan bukti bahwa angkanya benar atau gambarnya bersih. Kerjakan juga daftar periksa dengan mata di laporan.
 - **Jangan mengarang pengalaman.** Kalau naskah butuh kendala, angka, atau pendapat yang tidak ada di `bukti/`, tanya pemilik. Cerita rekaan merusak kepercayaan dan melanggar syarat konten autentik.
+- **Jangan mengutip dari ingatan.** Buka tiap sumber sebelum mencatatnya. Skrip hanya memeriksa kelengkapan catatan, bukan kebenaran halamannya.
 - **Lihat setiap gambar sebelum memberi `aman: true`.** Cari API key, token, email, IP publik, domain internal, nama pelanggan, dan tab browser.
 - **Tutup data sensitif dengan kotak solid.** Blur kadang masih bisa ditebak.
 - **Kredensial hanya dari environment variable.** Jangan menulisnya ke file, log, atau chat.

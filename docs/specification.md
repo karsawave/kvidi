@@ -95,7 +95,7 @@ The full sources are `references/monetisasi.md`, `references/niche.md`, `referen
 - Video games: no graphic violence in the thumbnail or the first 15 seconds, and gameplay must have voice commentary.
 - Shorts with the purpose `monetisasi` must have `related_video` (URL of the related long video).
 - Every scene points to a file in `bukti/`, except packaging cards and 3D scenes that explain an invisible concept.
-- Every number in the script has a source: an evidence file or a URL.
+- Every number in the script has a source: an evidence file or a URL. Every URL is recorded in `referensi.md` with publisher, type, date checked, exact quote, and the claim it supports (G3 and G4). AI answers, search pages, and Wikipedia are rejected as sources.
 - On-screen text is at most 6 words and does not copy the narration. Captions are exempt.
 - The opening has no greeting, logo, or small talk.
 - `kinetic-text`, 3D, and `simulasi-2d` scenes are at most half of all scenes, except in demo mode.
@@ -120,6 +120,7 @@ skills/kvidi/
     suara.md              spoken script, pauses, style, TTS, and recording
     copywriting.md        how the copywriter works: hook, call to action, captions
     editor.md             critical editor in a separate context, before G3
+    sumber.md             which sources count and the referensi.md format
     sutradara.md          choosing the picture for each scene and asking for recordings
     tontonan.md           hook, rhythm, visuals, and preview checks
     anti-slop.md          script tests and the list of banned phrases
@@ -161,6 +162,7 @@ videos/<slug>/
   lorong-sepi.csv        judul,umur_bulan,subscriber,views
   bukti/
   naskah.md
+  referensi.md           web sources with exact quotes, only when URLs are used
   storyboard.json
   demo.yaml              demo mode only
   audio/s01.wav ...      one file per scene
@@ -216,7 +218,7 @@ published.json           published videos (slug, title, outline, retention drop 
 ```
 
 - `text` is the narration and `layar` is the on-screen text. Both must match the approved `naskah.md`.
-- `sumber` lists the evidence files or URLs that support the sentence. They are not shown.
+- `sumber` lists the evidence files or URLs that support the sentence. They are not shown. URLs must be in `referensi.md`, which is locked together with the script on approval, and in the description (G6).
 - `judul` and `outline` are compared with `published.json`, a list of objects with `slug`, `judul`, and `outline`.
 
 ## Render engine
@@ -338,10 +340,10 @@ Contents of `out/`:
 - G0: required fields empty (including `kendala`, `hasil`, `pendapat`), `channels.json` missing or invalid, unknown `tujuan`, `sumber_uang` outside the options
 - G1: data that passes, data that fails, fail overriding pass, fewer than 10 rows, autocomplete no
 - G2: empty evidence folder
-- G3: status not yet approved, script changed after approval
+- G3: status not yet approved, script changed after approval, URL not recorded or incomplete in `referensi.md`, `referensi.md` changed after approval
 - G4: similarity above 0.6, an em dash, en dash, or ellipsis, a profane word, Shorts without related_video, no-voice mode outside demo mode, a scene without evidence, a number without a source, on-screen text over 6 words, more than half of the scenes only text, 3D, or simulation, repeated template order, a gameplay channel using TTS, purpose umum without related_video still passes
 - G5: an image without `aman: true`, a redaction selector not found on the page
-- G6: wrong resolution, longer than 58 seconds, loudness outside the tolerance, thumbnail of 2 MB or more, chapters not starting at 00:00, a caption with more than 3 hashtags
+- G6: wrong resolution, longer than 58 seconds, loudness outside the tolerance, thumbnail of 2 MB or more, chapters not starting at 00:00, a caption with more than 3 hashtags, a source URL missing from the description
 - Simulation: dangerous formulas rejected, results match theory (parabola, free-space loss, diffusion, M/M/c queue), a formula without a test, broken CSV
 - Render: missing audio file, broken audio file, missing image asset, ffmpeg failing midway (no partial mp4 left behind)
 - Demo: element not found within the time limit, credential environment variable empty

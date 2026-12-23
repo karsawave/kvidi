@@ -100,6 +100,14 @@ class Proyek:
         self.tulis("naskah.md", (self.dir / "naskah.md").read_text(encoding="utf-8").replace(lama, baru))
         gate.setujui(self.dir, "pemilik")
 
+    def referensi(self, *url, **ubah):
+        """Catat sumber lengkap untuk tiap URL, lalu setujui ulang."""
+        isian = {"judul": "Dokumen contoh", "penerbit": "Lembaga Contoh", "jenis": "standar", "dicek": "2026-12-20",
+                 "kutipan": "Kalimat persis dari halaman itu", "mendukung": "s01", **ubah}
+        self.tulis("referensi.md", "\n\n".join(
+            "\n".join([f"## {u}", *[f"{k}: {v}" for k, v in isian.items()]]) for u in url) + "\n")
+        gate.setujui(self.dir, "pemilik")
+
     def hasil(self, nama):
         return gate.GERBANG[nama](self.dir)
 

@@ -95,7 +95,7 @@ Sumber lengkapnya ada di `references/monetisasi.md`, `references/niche.md`, `ref
 - Video game: tanpa kekerasan grafis di thumbnail dan di 15 detik pertama, dan gameplay wajib disertai komentar suara.
 - Shorts bertujuan `monetisasi` wajib punya `related_video` (URL video panjang terkait).
 - Tiap adegan menunjuk file di `bukti/`, kecuali kartu kemasan dan adegan 3D yang menjelaskan konsep tak terlihat.
-- Tiap angka di naskah punya sumber: file bukti atau URL.
+- Tiap angka di naskah punya sumber: file bukti atau URL. Tiap URL tercatat di `referensi.md` dengan penerbit, jenis, tanggal dicek, kutipan persis, dan klaim yang didukung (G3 dan G4). Jawaban AI, halaman pencarian, dan Wikipedia ditolak sebagai sumber.
 - Teks layar maksimal 6 kata dan tidak menyalin narasi. Caption dikecualikan.
 - Pembuka tanpa salam, logo, atau basa-basi.
 - Adegan `kinetic-text`, 3D, dan `simulasi-2d` maksimal separuh dari semua adegan, kecuali mode demo.
@@ -120,6 +120,7 @@ skills/kvidi/
     suara.md              naskah lisan, jeda, gaya, TTS, dan rekaman
     copywriting.md        cara kerja copywriter: hook, ajakan, caption
     editor.md             editor kritis di konteks terpisah, sebelum G3
+    sumber.md             sumber yang layak dan format referensi.md
     sutradara.md          memilih gambar tiap adegan dan meminta rekaman
     tontonan.md           hook, ritme, visual, dan cek pratinjau
     anti-slop.md          uji naskah dan daftar frasa terlarang
@@ -161,6 +162,7 @@ videos/<slug>/
   lorong-sepi.csv        judul,umur_bulan,subscriber,views
   bukti/
   naskah.md
+  referensi.md           sumber web beserta kutipan persis, hanya kalau memakai URL
   storyboard.json
   demo.yaml              khusus mode demo
   audio/s01.wav ...      satu file per adegan
@@ -216,7 +218,7 @@ published.json           video terbit (slug, judul, outline, titik turun retensi
 ```
 
 - `text` adalah narasi dan `layar` adalah teks layar. Keduanya harus sama dengan `naskah.md` yang disetujui.
-- `sumber` berisi berkas bukti atau URL yang membenarkan kalimat, tanpa ditampilkan.
+- `sumber` berisi berkas bukti atau URL yang membenarkan kalimat, tanpa ditampilkan. URL wajib ada di `referensi.md`, yang terkunci bersama naskah saat disetujui, dan di deskripsi (G6).
 - `judul` dan `outline` dibandingkan dengan `published.json`, yaitu daftar objek berisi `slug`, `judul`, dan `outline`.
 
 ## Mesin Render
@@ -338,10 +340,10 @@ Isi `out/`:
 - G0: isian wajib kosong (termasuk `kendala`, `hasil`, `pendapat`), `channels.json` hilang atau tidak sah, `tujuan` tidak dikenal, `sumber_uang` di luar pilihan
 - G1: data lolos, gugur, gugur mengalahkan lolos, baris kurang dari 10, autocomplete tidak
 - G2: folder bukti kosong
-- G3: status belum approved, naskah berubah setelah disetujui
+- G3: status belum approved, naskah berubah setelah disetujui, URL belum tercatat atau tidak lengkap di `referensi.md`, `referensi.md` berubah setelah disetujui
 - G4: kemiripan di atas 0,6, ada em dash, en dash, atau elipsis, ada kata kasar, Shorts tanpa related_video, mode tanpa suara di luar mode demo, adegan tanpa bukti, angka tanpa sumber, teks layar lebih dari 6 kata, lebih dari separuh adegan hanya teks, 3D, atau simulasi, urutan template berulang, channel gameplay memakai TTS, tujuan umum tanpa related_video tetap lolos
 - G5: gambar tanpa `aman: true`, selector redaksi tidak ditemukan di halaman
-- G6: resolusi salah, durasi lebih dari 58 detik, loudness di luar toleransi, thumbnail 2 MB atau lebih, chapter tidak dimulai dari 00:00, caption dengan lebih dari 3 hashtag
+- G6: resolusi salah, durasi lebih dari 58 detik, loudness di luar toleransi, thumbnail 2 MB atau lebih, chapter tidak dimulai dari 00:00, caption dengan lebih dari 3 hashtag, URL sumber tidak ada di deskripsi
 - Simulasi: rumus berbahaya ditolak, hasil sesuai teori (parabola, rugi ruang bebas, difusi, antrean M/M/c), rumus tanpa uji, CSV rusak
 - Render: file audio hilang, file audio rusak, aset gambar hilang, ffmpeg gagal di tengah (tidak ada file mp4 parsial yang tersisa)
 - Demo: elemen tidak ditemukan dalam batas waktu, environment variable kredensial kosong

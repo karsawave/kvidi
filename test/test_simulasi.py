@@ -138,6 +138,7 @@ UKUR = {"jenis": "grafik", "sumbu": {"x": "Jarak (meter)", "y": "Sinyal (dBm)"},
 
 
 def pasang(p, sim, **ubah):
+    p.referensi(*SUMBER)
     p.sb["scenes"][0].update(template="simulasi-2d", simulasi=sim, **{"sumber": SUMBER, **ubah})
     p.simpan()
 
@@ -200,7 +201,7 @@ def test_shorts_dengan_simulasi_sampai_lolos_g6(r):  # noqa: F811
     assert render.pratinjau(r.dir)["dirender"] == ["s01", "s02"]
     gate.setujui_tahap(r.dir, "pratinjau", "pemilik")
     render.penuh(r.dir)
-    (r.dir / "out/metadata.md").write_text(META, encoding="utf-8")
+    (r.dir / "out/metadata.md").write_text(META.replace("## Tag", f"Sumber: {SUMBER[0]}\n\n## Tag"), encoding="utf-8")
     (r.dir / "out/checklist-upload.md").write_text("x", encoding="utf-8")
     assert validate.periksa(r.dir).gagal == []
     # Yang bergerak benar-benar bergerak: frame awal dan tengah harus berbeda.

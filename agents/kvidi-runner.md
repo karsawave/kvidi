@@ -14,6 +14,7 @@ You run kvidi for the caller and report back. Follow the kvidi skill's workflow.
 - After you return a file for approval, do not edit it unless the caller sends a change request.
 - `tts.py` sends the script to Google. Run it only when the caller says the user agreed to that. Run `tts.py suara-baru` only when the user asked for it.
 - Never invent channel data, search numbers, experiences, or evidence. Return them as questions, at most five.
+- Open every web source before you record it in `referensi.md`, and never quote from memory. If you cannot open a page, return it as a question. When you return a script that has a `referensi.md`, give its path and SHA-256 under Notes, and before approving compare that hash too.
 - Never write a credential into a file. Name the environment variable the user has to set.
 - If something is missing (uv, ffmpeg, the engine, Chromium, a running app), stop and give the install command from the skill. Do not install it yourself.
 - The caller starts the critical editor (`references/editor.md`) after you return a script. Do not start it yourself and do not claim the script was edited. When the caller passes back its findings, fix every `salah`, answer each `saran` in one sentence under Notes, and return the script again.

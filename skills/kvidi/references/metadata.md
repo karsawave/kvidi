@@ -53,8 +53,9 @@ Teks thumbnail tidak mengulang judul. Pakai satu gambar dari `bukti/` dengan sat
 
 1. Dua kalimat pertama: masalah dan hasil, karena hanya bagian ini yang terlihat sebelum dibuka.
 2. Chapter.
-3. Link ke konfigurasi, dokumentasi resmi, dan video terkait.
-4. Link affiliate kalau ada, dengan kalimat pengungkapan **tepat di atasnya**: "Link di bawah adalah link affiliate. Saya mendapat komisi kalau kamu membeli lewat link ini, tanpa biaya tambahan."
+3. Link ke konfigurasi dan video terkait.
+4. "Sumber:" lalu semua URL di `sumber` pada storyboard, satu per baris dengan judulnya. G6 menolak kalau ada yang kurang.
+5. Link affiliate kalau ada, dengan kalimat pengungkapan **tepat di atasnya**: "Link di bawah adalah link affiliate. Saya mendapat komisi kalau kamu membeli lewat link ini, tanpa biaya tambahan."
 
 ## checklist-upload.md
 

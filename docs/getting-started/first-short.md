@@ -20,6 +20,7 @@ my-videos/
       brief.yaml         purpose, audience, and your story
       bukti/             your evidence: screenshots, configs
       naskah.md          the script you approve
+      referensi.md       web sources and quotes, if the script uses any
       storyboard.json    one entry per scene
       audio/
       build/             previews and gate-report.md

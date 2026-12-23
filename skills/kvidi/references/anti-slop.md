@@ -14,7 +14,7 @@ Topik umum seperti "5 fakta unik tentang WiFi" tidak langsung dikerjakan. Ubah d
 | "Tips memilih SSD" | "SSD dan hard disk saya menyalin folder yang sama" |
 
 - Topik sains yang tidak bisa direkam boleh dijelaskan dengan simulasi (`references/simulasi.md`), tetap berpasangan dengan percobaan atau hasil ukur pemilik.
-- Pengetahuan umum dipakai untuk menjelaskan hasil itu, dengan sumber primer (dokumentasi resmi, makalah, atau data asli), bukan artikel rangkuman.
+- Pengetahuan umum dipakai untuk menjelaskan hasil itu, dengan sumber yang memenuhi `references/sumber.md`.
 - Kalau pemilik belum punya buktinya, tulis langkah percobaan yang bisa ia kerjakan dan apa yang perlu direkam. Jangan menulis hasilnya sebelum percobaannya dilakukan.
 
 ## Uji naskah
@@ -22,7 +22,7 @@ Topik umum seperti "5 fakta unik tentang WiFi" tidak langsung dikerjakan. Ubah d
 1. **Uji tukar channel.** Kalau naskah masih masuk akal di channel lain tanpa diubah, naskahnya terlalu umum. Tambahkan detail dari `bukti/`.
 2. **Uji bekas tangan.** Minimal ada satu kendala, kesalahan, atau keputusan yang benar-benar dialami pemilik. Kalau tidak ada di bahan, tanya.
 3. **Uji hapus.** Hapus tiap kalimat satu per satu. Kalau maknanya tidak berubah, kalimat itu tetap dihapus.
-4. **Uji sumber.** Tiap angka dan klaim menunjuk file di `bukti/` atau URL.
+4. **Uji sumber.** Tiap angka dan klaim menunjuk file di `bukti/` atau URL yang tercatat di `referensi.md`.
 5. **Uji pendapat.** Ada satu penilaian pemilik yang bisa dibantah orang lain, misalnya kapan cara ini tidak layak dipakai. Isinya di `pendapat` pada `brief.yaml`. Ambil dari pemilik, jangan dikarang.
 6. **Uji resep.** Buka `naskah.md` dari 3 video terakhir di `videos/`. Mekanisme hook, urutan template, dan kalimat penutup tidak boleh sama semua dengan salah satunya.
 

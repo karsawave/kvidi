@@ -13,12 +13,14 @@ Kode keluar: 0 lolos, 1 gerbang gagal, 2 perintah salah.
 """
 import argparse
 import csv
+import datetime
 import functools
 import hashlib
 import json
 import pathlib
 import re
 import sys
+import urllib.parse
 from dataclasses import dataclass, field
 
 import yaml
@@ -52,9 +54,15 @@ RAHASIA = re.compile(
     r"AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|\bsk-[\w-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY"
     r"|(?:password|passwd|secret|token|api[_-]?key)[\"']?\s*[:=]\s*[\"']?[^\s\"'$<{*]{4,}"
     r"|[\w.+-]+@[\w-]+\.[a-z]{2,}", re.I)
+ISI_REFERENSI = ("judul", "penerbit", "jenis", "dicek", "kutipan", "mendukung")
+JENIS_SUMBER = ("dokumentasi", "standar", "makalah", "data", "lembaga")
+BUKAN_SUMBER = re.compile(  # jawaban AI, hasil pencarian, dan rangkuman yang isinya bisa diubah siapa saja
+    r"(^|\.)(wikipedia\.org|quora\.com|brainly\.\w+|chatgpt\.com|chat\.openai\.com|gemini\.google\.com|claude\.ai"
+    r"|perplexity\.ai|copilot\.microsoft\.com|bing\.com|duckduckgo\.com)$|^(www\.)?google\.[a-z.]+$")
 CEK_MATA = [
     "Semua data sensitif di gambar sudah tertutup (API key, email, IP publik, nama pelanggan).",
     "Angka di naskah benar-benar cocok dengan sumbernya. Skrip hanya memeriksa bahwa sumber tercantum.",
+    "Tiap URL di referensi.md dibuka pemilik: halamannya ada, kutipannya sama persis, dan narasinya tidak lebih kuat dari kutipan.",
     "Tidak ada avatar AI, materi bajakan, atau cara masuk sistem tanpa izin.",
     "Video game: tanpa kekerasan grafis di thumbnail dan 15 detik pertama.",
 ]
@@ -183,6 +191,58 @@ def adegan_naskah(isi):
                 data[kunci] += " " + baris.strip()
         hasil[judul.strip()] = data
     return hasil
+
+
+def url_naskah(isi):
+    """URL yang dipakai sebagai bukti di naskah."""
+    return {u.rstrip(".,;") for a in adegan_naskah(isi).values() for k in ("bukti", "sumber")
+            for u in re.findall(r"https?://\S+", a.get(k, ""))}
+
+
+def url_storyboard(scenes):
+    return {f for s in scenes for k in ("assets", "sumber") for f in s.get(k) or [] if f.startswith(("http://", "https://"))}
+
+
+def baca_referensi(d):
+    """[(url, isian)] dari bagian '## https://...' di referensi.md. Kosong kalau berkasnya belum ada."""
+    if not (d / "referensi.md").exists():
+        return []
+    hasil = []
+    for blok in re.split(r"^## ", baca(d / "referensi.md"), flags=re.M)[1:]:
+        url, _, sisa = blok.partition("\n")
+        data, kunci = {}, None
+        for baris in sisa.splitlines():
+            if m := re.match(rf"({'|'.join(ISI_REFERENSI)}):\s*(.*)", baris):
+                kunci = m[1]
+                data[kunci] = m[2].strip()
+            elif kunci and baris.strip():
+                data[kunci] = f"{data[kunci]} {baris.strip()}".strip()
+        hasil.append((url.strip(), data))
+    return hasil
+
+
+def periksa_referensi(d, dipakai):
+    """Kelengkapan catatan sumber. Benar tidaknya isi halaman tetap diperiksa editor dan pemilik."""
+    catatan = baca_referensi(d)
+    gagal = [f"{u} belum dicatat di referensi.md" for u in sorted(dipakai - {u for u, _ in catatan})]
+    for url, data in catatan:
+        salah = f"referensi.md, {url}: "
+        host = urllib.parse.urlsplit(url).hostname if re.fullmatch(r"https?://\S+", url) else None
+        if not host:
+            gagal.append(salah + "judul bagian harus URL")
+        elif BUKAN_SUMBER.search(host):
+            gagal.append(salah + "bukan sumber asli, telusuri dan catat sumber aslinya")
+        if kosong := [k for k in ISI_REFERENSI if not data.get(k)]:
+            gagal.append(salah + f"{', '.join(kosong)} masih kosong")
+        if data.get("jenis") and data["jenis"].lower() not in JENIS_SUMBER:
+            gagal.append(salah + f"jenis harus salah satu dari {', '.join(JENIS_SUMBER)}")
+        if data.get("dicek"):
+            try:
+                if datetime.date.fromisoformat(data["dicek"]) > datetime.date.today():
+                    gagal.append(salah + "tanggal dicek belum terjadi")
+            except ValueError:
+                gagal.append(salah + "dicek harus tanggal seperti 2026-12-23")
+    return gagal
 
 
 def baca_storyboard(d):
@@ -341,6 +401,11 @@ def sidik(isi):
     return hashlib.sha256("\n".join(b.rstrip() for b in isi.strip().splitlines()).encode()).hexdigest()
 
 
+def sidik_referensi(d):
+    """None kalau video ini tidak memakai sumber dari luar."""
+    return sidik(baca(d / "referensi.md")) if (d / "referensi.md").exists() else None
+
+
 def g3(d):
     depan, isi = baca_naskah(d)
     meta, b, h = baca_yaml(depan, "frontmatter naskah.md"), baca_brief(d), Hasil()
@@ -353,10 +418,13 @@ def g3(d):
     # Teks dicek di sini juga, supaya pemilik tidak menyetujui naskah yang pasti gugur di G4.
     h.gagal += periksa_teks(isi, "naskah.md", h.peringatan, izin_kata(b))
     h.peringatan += pola_slop({i: a.get("narasi", "") for i, a in adegan.items()})
+    h.gagal += periksa_referensi(d, url_naskah(isi))
     if meta.get("status") != "approved" or str(meta.get("approved_by")).lower() != "pemilik":
         h.gagal.append("naskah.md belum disetujui pemilik")
     elif meta.get("approved_sha256") != sidik(isi):
         h.gagal.append("naskah.md berubah setelah disetujui, minta persetujuan pemilik lagi")
+    elif meta.get("approved_referensi_sha256") != sidik_referensi(d):
+        h.gagal.append("referensi.md berubah setelah naskah disetujui, minta persetujuan pemilik lagi")
     return h
 
 
@@ -364,8 +432,10 @@ def setujui(d, oleh):
     if oleh != "pemilik":
         raise Gagal("hanya pemilik yang bisa menyetujui naskah")
     depan, isi = baca_naskah(d)
-    baris = [b for b in depan.splitlines() if not re.match(r"(status|approved_by|approved_sha256):", b)]
+    baris = [b for b in depan.splitlines() if not re.match(r"(status|approved_by|approved_sha256|approved_referensi_sha256):", b)]
     baris += ["status: approved", "approved_by: pemilik", f"approved_sha256: {sidik(isi)}"]
+    if referensi := sidik_referensi(d):
+        baris.append(f"approved_referensi_sha256: {referensi}")
     (d / "naskah.md").write_text("---\n" + "\n".join(baris) + "\n---\n" + isi, encoding="utf-8", newline="\n")
 
 
@@ -452,6 +522,8 @@ def g4(d):
     naskah = adegan_naskah(baca_naskah(d)[1])
     if [s.get("id") for s in scenes] != list(naskah):
         salah("storyboard.json: urutan adegan berbeda dengan naskah.md")
+
+    h.gagal += periksa_referensi(d, url_storyboard(scenes))
 
     c = profil(d, b)
     suara_boleh = c["suara"]
@@ -613,6 +685,11 @@ def cek(d, sampai="G5"):
         baris.append(f"| {k} {nama} | {status} |")
     baris += daftar("## Alasan gagal", [f"{k}: {a}" for k, r in hasil.items() for a in r.gagal])
     baris += daftar("## Peringatan", [f"{k}: {a}" for k, r in hasil.items() for a in r.peringatan])
+    try:
+        baris += daftar("## Sumber yang perlu dibuka pemilik",
+                        [f"{u} ({r.get('mendukung')}): {r.get('kutipan')}" for u, r in baca_referensi(d)])
+    except Gagal:  # sudah dilaporkan G3
+        pass
     baris += daftar("## Tidak bisa dicek skrip, periksa dengan mata", CEK_MATA)
     (d / "build").mkdir(exist_ok=True)
     (d / "build/gate-report.md").write_text("\n".join(baris) + "\n", encoding="utf-8")

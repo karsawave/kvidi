@@ -19,7 +19,7 @@ import sys
 
 from PIL import Image
 
-from gate import Gagal, Hasil, baca, baca_brief, baca_storyboard, daftar, izin_kata, kata, periksa_teks
+from gate import Gagal, Hasil, baca, baca_brief, baca_storyboard, daftar, izin_kata, kata, periksa_teks, url_storyboard
 
 KARTU = {"intro": ("maksimal", 5), "chapter": ("tepat", 3), "end-card": ("tepat", 20)}
 AFFILIATE = re.compile(
@@ -138,7 +138,7 @@ def cek_affiliate(deskripsi):
     return []
 
 
-def cek_metadata(teks, mode, diizinkan=()):
+def cek_metadata(teks, mode, diizinkan=(), sumber=()):
     bagian = {}
     for blok in re.split(r"^## ", teks, flags=re.M)[1:]:
         nama, _, isi = blok.partition("\n")
@@ -162,6 +162,8 @@ def cek_metadata(teks, mode, diizinkan=()):
     if thumb and kata(thumb) == kata(judul):
         salah.append("teks thumbnail mengulang judul")
     salah += cek_chapter(deskripsi, mode == "longform") + cek_affiliate(deskripsi)
+    tertulis = {u.rstrip(".,;") for u in re.findall(r"https?://\S+", deskripsi)}
+    salah += [f"deskripsi belum mencantumkan sumber {u}" for u in sorted(set(sumber) - tertulis)]
     for nama in ("judul", "deskripsi", "tag", "teks thumbnail"):
         salah += periksa_teks(bagian.get(nama), nama, diizinkan=diizinkan)
     return [f"metadata.md: {s}" for s in salah]
@@ -178,7 +180,8 @@ def periksa(d):
     try:
         brief = baca_brief(d)
         mode = brief.get("mode")
-        boleh_diam = mode == "demo" and all(s.get("suara") == "tanpa" for s in baca_storyboard(d)["scenes"])
+        scenes = baca_storyboard(d)["scenes"]
+        boleh_diam = mode == "demo" and all(s.get("suara") == "tanpa" for s in scenes)
     except Gagal as e:
         return Hasil([str(e)])
 
@@ -212,7 +215,7 @@ def periksa(d):
     if (f := out / "thumbnail.jpg").is_file():
         coba(cek_thumbnail, f)
     if (f := out / "metadata.md").is_file():
-        coba(lambda: cek_metadata(baca(f), mode, izin_kata(brief)))
+        coba(lambda: cek_metadata(baca(f), mode, izin_kata(brief), url_storyboard(scenes)))
     for platform in ("tiktok", "instagram", "facebook"):
         if (f := out / f"{platform}.md").is_file():
             coba(lambda: cek_caption(baca(f), f.name, izin_kata(brief)))

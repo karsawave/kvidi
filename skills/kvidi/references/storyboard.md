@@ -47,7 +47,7 @@
 | `suara` | `rekaman` atau `tts`. `tanpa` hanya untuk mode demo dan wajib punya `layar` |
 | `text`, `layar` | Sama dengan `narasi` dan `layar` di naskah yang disetujui |
 | `assets` | Yang tampil di layar, harus dari `bukti/` |
-| `sumber` | Berkas `bukti/` atau URL yang membenarkan kalimat tanpa ditampilkan |
+| `sumber` | Berkas `bukti/` atau URL yang membenarkan kalimat tanpa ditampilkan. URL wajib tercatat di `referensi.md` |
 | `redact` | Piksel pada gambar asli. Satu gambar per adegan kalau ada kotak. Tulis `[]` kalau tidak ada |
 | `aman` | `true` hanya setelah asetnya dilihat |
 
