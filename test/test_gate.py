@@ -120,6 +120,15 @@ def test_tujuan_umum_tetap_butuh_bukti_dan_persetujuan(p):
     gagal(p, "G2", "bukti/")
 
 
+@pytest.mark.parametrize("kolom", ["kendala", "hasil", "pendapat"])
+def test_g0_cerita(p, kolom):
+    for mode in ("shorts", "longform"):
+        p.brief(mode=mode, **{kolom: " "})
+        gagal(p, "G0", kolom)
+    p.brief(mode="demo", **{kolom: None})
+    lolos(p, "G0")
+
+
 def test_g0_yaml_rusak(p):
     p.tulis("brief.yaml", "a: [1")
     gagal(p, "G0", "brief.yaml")
@@ -207,7 +216,72 @@ def test_g3_teks_dicek_sebelum_persetujuan(p):
     gagal(p, "G3", "tanpa berlama-lama")
 
 
+@pytest.mark.parametrize("narasi,potongan", [
+    ("Ini bukan soal harga, tapi soal waktu.", "bukan X tapi Y"),
+    ("Ini bukan proxy biasa, ini revolusi.", "bukan X tapi Y"),
+    ("It's not a tool, it's a habit.", "bukan X tapi Y"),
+    ("Hasilnya cepat, mudah, dan aman.", "tiga serangkai"),
+    ("Saya buka log server. Saya cari baris merah. Saya ubah satu label. Saya jalankan ulang container. Saya buka lagi browser.",
+     "panjang kalimat"),
+])
+def test_g3_pola_slop_jadi_peringatan(p, narasi, potongan):
+    p.naskah("Sekarang cukup ketik *namanya*.", narasi)
+    hasil = p.hasil("G3")
+    assert not hasil.gagal and any(potongan in w for w in hasil.peringatan), hasil
+
+
+@pytest.mark.parametrize("narasi", [
+    "Saya kira DNS. [jeda] Ternyata bukan.",
+    "Bukan DNS. Saya buang dua jam di situ, tapi lognya jelas.",
+    "Saya buka log. Kosong. Lalu saya baca ulang semua label di file compose dari atas. Ketemu. Satu baris hilang.",
+])
+def test_g3_narasi_wajar(p, narasi):
+    p.naskah("Sekarang cukup ketik *namanya*.", narasi)
+    assert p.hasil("G3").peringatan == []
+
+
 # G4
+def isi_adegan(p, templates):
+    """Ganti seluruh naskah dan storyboard dengan adegan bertemplate itu."""
+    adegan = [f"## s{n:02}\nnarasi: Kalimat ke {'x' * n}.\nsuara: tts\n" for n in range(1, len(templates) + 1)]
+    p.tulis("naskah.md", "---\nstatus: draft\n---\n" + "\n".join(adegan))
+    gate.setujui(p.dir, "pemilik")
+    p.sb["scenes"] = [{"id": f"s{n:02}", "template": t, "suara": "tts", "text": f"Kalimat ke {'x' * n}.",
+                       "assets": ["bukti/dashboard.png"], "redact": [], "aman": True} for n, t in enumerate(templates, 1)]
+    p.simpan()
+
+
+def test_g4_kebanyakan_teks(p):
+    isi_adegan(p, ["kinetic-text", "screenshot-zoom", "kinetic-text", "code"])
+    lolos(p, "G4")  # tepat separuh
+    isi_adegan(p, ["kinetic-text", "screenshot-zoom", "kinetic-text"])
+    gagal(p, "G4", "2 dari 3 adegan")
+    p.brief(mode="demo")
+    p.sb["format"] = "demo"
+    p.simpan()
+    lolos(p, "G4")
+
+
+def test_g4_resep_sama(p):
+    resep = ["screenshot-zoom", "code", "terminal"]
+    isi_adegan(p, resep)
+    slug = ["a", "b", "c", "d"]
+    for s in slug:
+        isi = {"format": "shorts", "scenes": [{"template": t} for t in (resep if s in "ad" else resep[::-1])]}
+        (p.root / "videos" / s).mkdir()
+        (p.root / "videos" / s / "storyboard.json").write_text(json.dumps(isi), encoding="utf-8")
+
+    def terbit(*slug):
+        (p.root / "published.json").write_text(json.dumps([{"slug": s} for s in slug]), encoding="utf-8")
+        hasil = p.hasil("G4")
+        assert not hasil.gagal
+        return [w for w in hasil.peringatan if "urutan template" in w]
+
+    assert any("video d" in w for w in terbit(*slug))
+    assert terbit("a", "b", "c", "b") == []  # yang sama sudah lebih lama dari 3 video terakhir
+    assert terbit("traefik-homelab", "tidak-ada-foldernya") == []
+
+
 @pytest.mark.parametrize("teks,potongan", [
     ("Port \u2014 lupa", "em dash"), ("Port \u2013 lupa", "en dash"),
     ("Port\u2026", "elipsis"), ("Port...", "elipsis"),

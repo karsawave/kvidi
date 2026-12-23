@@ -167,6 +167,12 @@ def cek_metadata(teks, mode, diizinkan=()):
     return [f"metadata.md: {s}" for s in salah]
 
 
+def cek_caption(teks, nama, diizinkan=()):
+    """Caption TikTok, Instagram, dan Facebook."""
+    n = len(re.findall(r"(?<!\S)#(?![0-9a-fA-F]{6}\b)\w+", teks))  # kode warna bukan hashtag
+    return ([f"{nama}: {n} hashtag, maksimal 3"] if n > 3 else []) + periksa_teks(teks, nama, diizinkan=diizinkan)
+
+
 def periksa(d):
     h, out = Hasil(), d / "out"
     try:
@@ -207,6 +213,9 @@ def periksa(d):
         coba(cek_thumbnail, f)
     if (f := out / "metadata.md").is_file():
         coba(lambda: cek_metadata(baca(f), mode, izin_kata(brief)))
+    for platform in ("tiktok", "instagram", "facebook"):
+        if (f := out / f"{platform}.md").is_file():
+            coba(lambda: cek_caption(baca(f), f.name, izin_kata(brief)))
     return h
 
 

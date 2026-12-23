@@ -94,7 +94,9 @@ The skill asks for what it cannot find, then stops for your approval of the scri
 
 ### From kwav, in a subagent
 
-The plugin includes the `kvidi-runner` subagent ([agents/kvidi-runner.md](agents/kvidi-runner.md)). [kwav](https://github.com/karsawave/kwav) uses it for `/kwav video`: render output stays out of your conversation, and kwav asks you for each approval. If you copied the skill folder instead, also copy `agents/kvidi-runner.md` to `~/.claude/agents/`.
+The plugin includes the `kvidi-runner` subagent ([agents/kvidi-runner.md](agents/kvidi-runner.md)). [kwav](https://github.com/karsawave/kwav) uses it for `/kwav video`: render output stays out of your conversation, and kwav asks you for each approval. If you copied the skill folder instead, also copy the files in `agents/` to `~/.claude/agents/`.
+
+A second subagent, `kvidi-editor` ([agents/kvidi-editor.md](agents/kvidi-editor.md)), checks each script against your evidence before you are asked to approve it. It can only read files.
 
 ## Documentation
 

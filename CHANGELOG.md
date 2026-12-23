@@ -3,6 +3,12 @@
 ## Unreleased
 - kvidi stands for Karsa Wave Video; the full name is in the skill title, description, and docs
 - `AGENTS.md` is English, and the specification is available in English (`docs/specification.md`) and Indonesian (`docs/specification.id.md`)
+- **Breaking:** G0 requires `kendala`, `hasil`, and the new `pendapat` in `brief.yaml` for `shorts` and `longform`
+- G4 rejects videos where more than half of the scenes are text or 3D, and warns when the template order repeats a recent video. G3 warns about common AI sentence patterns. G6 checks captions for TikTok, Instagram, and Facebook
+- `kvidi-editor` subagent (`agents/kvidi-editor.md`): a read-only critical editor that compares every claim with the evidence before you approve the script
+- Visual direction guide (`references/sutradara.md`): which picture proves each sentence, and how to ask for recordings
+- Copywriting guide (`references/copywriting.md`): the skill writes scripts, titles, and captions as a senior social media copywriter, with one message, one call to action, and captions per platform
+- Stricter rules against generic videos: fact lists are turned into something the owner tested or did, three new checks (opinion, repeated recipe, replaceable images), and 27 more banned phrases that the gates reject
 - Social preview image for the repository (`.github/social-preview.png`)
 - **Breaking:** the skill is now `kvidi` (was `karsawave-video`) and lives in `skills/kvidi/`. Remove the old folder and install again
 - **Breaking:** channel profiles are read from `channels.json` next to `videos/`, not from the skill. Copy `skills/kvidi/assets/channels.json` to start

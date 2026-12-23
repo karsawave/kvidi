@@ -23,6 +23,8 @@ def blender_ada():
 perlu_blender = pytest.mark.skipif(not blender_ada(), reason="Blender 4.2+ belum terpasang (lihat scene3d.py cek)")
 ALUR = {"id": "s02", "template": "alur-3d", "text": "Browser ke Traefik lalu ke App", "layar": "", "label": ["Browser", "Traefik", "App"]}
 
+BUKTI = {"template": "screenshot-zoom", "assets": ["bukti/dashboard.png"]}  # G4: teks dan 3D maksimal separuh
+
 
 @pytest.mark.parametrize("ubah, potongan", [
     ({"template": "judul-3d", "layar": ""}, "butuh layar"),
@@ -40,6 +42,7 @@ def test_periksa_parameter(ubah, potongan):
 
 
 def test_g4_menolak_label_di_luar_naskah(p):
+    p.sb["scenes"][0].update(BUKTI)
     p.sb["scenes"][1] = {**p.sb["scenes"][1], "template": "alur-3d", "assets": [], "redact": [],
                          "label": ["Sekarang", "ketik", "Traefik"]}
     p.simpan()
@@ -50,6 +53,7 @@ def test_g4_menolak_label_di_luar_naskah(p):
 
 
 def test_adegan_3d_maksimal_6_detik(r):  # noqa: F811
+    r.sb["scenes"][0].update(BUKTI)
     r.sb["scenes"][1] = {**r.sb["scenes"][1], "template": "alur-3d", "assets": [], "redact": [],
                          "label": ["Sekarang", "ketik", "namanya"]}
     r.simpan()
@@ -60,6 +64,7 @@ def test_adegan_3d_maksimal_6_detik(r):  # noqa: F811
 
 @perlu_blender
 def test_shorts_dengan_alur_3d_sampai_lolos_g6(r):  # noqa: F811
+    r.sb["scenes"][0].update(BUKTI)
     r.sb["scenes"][1] = {**r.sb["scenes"][1], "template": "alur-3d", "assets": [], "redact": [],
                          "label": ["Sekarang", "ketik", "namanya"]}
     r.simpan()

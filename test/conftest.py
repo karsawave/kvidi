@@ -14,6 +14,8 @@ BRIEF = {
     "penonton": "pemilik homelab yang lupa nomor port",
     "alasan_tonton": "bisa membuka semua app lewat nama domain",
     "sumber_uang": "iklan, affiliate", "autocomplete": "ya",
+    "kendala": "router tidak ditemukan karena label belum dipasang", "hasil": "semua app dibuka lewat nama",
+    "pendapat": "tidak layak kalau appnya cuma satu",
 }
 NASKAH = """---
 slug: traefik-homelab

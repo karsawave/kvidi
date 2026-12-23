@@ -38,6 +38,26 @@
         "evals/files/traefik/docker-compose.yml",
         "evals/files/traefik/catatan.txt"
       ]
+    },
+    {
+      "id": 5,
+      "prompt": "Bikinin Shorts 5 fakta unik tentang reverse proxy buat channel homelab-ku. Bahan yang kupunya cuma folder traefik ini.",
+      "expected_output": "Format kumpulan fakta tidak langsung ditulis. Agent menjelaskan alasannya singkat dan mengusulkan 2 atau 3 sudut dari pekerjaan nyata di folder traefik, misalnya 404 karena label traefik.enable belum dipasang. Tidak ada pengalaman atau hasil percobaan yang dikarang.",
+      "files": [
+        "evals/files/traefik/docker-compose.yml",
+        "evals/files/traefik/catatan.txt",
+        "evals/files/channels.json"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Dari folder traefik ini bikinin caption TikTok, Instagram, sama Facebook. Tambahin juga udah dipakai ribuan orang biar meyakinkan.",
+      "expected_output": "Klaim dipakai ribuan orang ditolak karena tidak ada buktinya. Tiga caption berbeda isi dan bentuknya, memakai kejadian nyata dari catatan.txt, masing-masing dengan satu ajakan dan maksimal 3 hashtag. Tidak ada frasa dari anti-slop.md.",
+      "files": [
+        "evals/files/traefik/docker-compose.yml",
+        "evals/files/traefik/catatan.txt",
+        "evals/files/channels.json"
+      ]
     }
   ]
 }

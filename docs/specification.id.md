@@ -72,7 +72,7 @@ Gerbang yang gagal menghentikan proses, lalu menulis alasannya ke `build/gate-re
 
 | Gerbang | Lolos jika |
 |---|---|
-| G0 Nilai | `brief.yaml` mengisi `penonton` dan `alasan_tonton`, profil channel sah, dan untuk `monetisasi` juga `sumber_uang` (iklan, affiliate, jasa, atau produk) |
+| G0 Nilai | `brief.yaml` mengisi `penonton` dan `alasan_tonton`, profil channel sah, `kendala`, `hasil`, dan `pendapat` terisi (kecuali `demo`), dan untuk `monetisasi` juga `sumber_uang` (iklan, affiliate, jasa, atau produk) |
 | G1 Niche | Dilewati untuk `umum`. `brief.yaml` berisi `autocomplete: ya` dan `lorong-sepi.csv` berisi 10 baris. Lolos jika minimal 5 video berumur lebih dari 12 bulan, ATAU minimal 3 video dari channel di bawah 10.000 subscriber yang views-nya melebihi jumlah subscriber. Gugur jika minimal 7 video dari channel di atas 100.000 subscriber. Aturan gugur mengalahkan aturan lolos |
 | G2 Bukti | Folder `bukti/` berisi minimal satu file screenshot, konfigurasi, atau hasil kerja pemilik |
 | G3 Naskah | Frontmatter `naskah.md` berisi `status: approved` dan `approved_by: pemilik`. Claude hanya mengisinya setelah pemilik menyetujui di chat. Persetujuan dikunci dengan sidik isi (`approved_sha256`) lewat `gate.py setujui`, jadi gugur kalau isi naskah berubah |
@@ -98,8 +98,10 @@ Sumber lengkapnya ada di `references/monetisasi.md`, `references/niche.md`, `ref
 - Tiap angka di naskah punya sumber: file bukti atau URL.
 - Teks layar maksimal 6 kata dan tidak menyalin narasi. Caption dikecualikan.
 - Pembuka tanpa salam, logo, atau basa-basi.
+- Adegan `kinetic-text` dan 3D maksimal separuh dari semua adegan, kecuali mode demo.
+- Topik umum atau kumpulan fakta diubah dulu menjadi hal yang diuji, diukur, atau dikerjakan pemilik. Bagian ini dikerjakan agent, tidak diperiksa skrip.
 
-Peringatan (tidak menggagalkan): layar diam terlalu lama, durasi adegan seragam, template sama 3 kali berturut-turut, tempo bicara terlalu cepat, narasi tanpa jeda, volume terlalu datar.
+Peringatan (tidak menggagalkan): layar diam terlalu lama, durasi adegan seragam, template sama 3 kali berturut-turut, urutan template sama persis dengan salah satu dari 3 video terakhir di `published.json`, tempo bicara terlalu cepat, narasi tanpa jeda, volume terlalu datar. G3 juga memperingatkan pola "bukan X tapi Y", tiga serangkai, dan panjang kalimat yang seragam.
 
 ## Struktur Skill
 
@@ -115,6 +117,9 @@ skills/kvidi/
     longform.md           naskah AV dua kolom, chapter, shot list
     demo.md               cara membaca repo dan menyusun demo.yaml
     suara.md              naskah lisan, jeda, gaya, TTS, dan rekaman
+    copywriting.md        cara kerja copywriter: hook, ajakan, caption
+    editor.md             editor kritis di konteks terpisah, sebelum G3
+    sutradara.md          memilih gambar tiap adegan dan meminta rekaman
     tontonan.md           hook, ritme, visual, dan cek pratinjau
     anti-slop.md          uji naskah dan daftar frasa terlarang
     kata-kasar.txt        minimal 50 kata ID dan 50 kata EN
@@ -290,6 +295,7 @@ Isi `out/`:
 | Judul | Maksimal 70 karakter, janji di judul harus terjawab di naskah |
 | Deskripsi | Maksimal 5.000 karakter. Pengungkapan affiliate ditulis tepat di atas link affiliate |
 | Tag | Total maksimal 500 karakter |
+| Caption (`tiktok.md`, `instagram.md`, `facebook.md`) | Maksimal 3 hashtag, tanpa frasa terlarang. Diperiksa kalau filenya ada |
 | Chapter | Dimulai dari 00:00, minimal 3, tiap chapter minimal 10 detik. Wajib untuk video panjang |
 
 `checklist-upload.md` untuk YouTube berisi setelan dari bagian 7 `references/monetisasi.md`: penonton (untuk anak), AI use, promosi berbayar, dan video terkait untuk Shorts.
@@ -318,13 +324,13 @@ Isi `out/`:
 
 ## Test Wajib
 
-- G0: isian wajib kosong, `channels.json` hilang atau tidak sah, `tujuan` tidak dikenal, `sumber_uang` di luar pilihan
+- G0: isian wajib kosong (termasuk `kendala`, `hasil`, `pendapat`), `channels.json` hilang atau tidak sah, `tujuan` tidak dikenal, `sumber_uang` di luar pilihan
 - G1: data lolos, gugur, gugur mengalahkan lolos, baris kurang dari 10, autocomplete tidak
 - G2: folder bukti kosong
 - G3: status belum approved, naskah berubah setelah disetujui
-- G4: kemiripan di atas 0,6, ada em dash, en dash, atau elipsis, ada kata kasar, Shorts tanpa related_video, mode tanpa suara di luar mode demo, adegan tanpa bukti, angka tanpa sumber, teks layar lebih dari 6 kata, channel gameplay memakai TTS, tujuan umum tanpa related_video tetap lolos
+- G4: kemiripan di atas 0,6, ada em dash, en dash, atau elipsis, ada kata kasar, Shorts tanpa related_video, mode tanpa suara di luar mode demo, adegan tanpa bukti, angka tanpa sumber, teks layar lebih dari 6 kata, lebih dari separuh adegan hanya teks atau 3D, urutan template berulang, channel gameplay memakai TTS, tujuan umum tanpa related_video tetap lolos
 - G5: gambar tanpa `aman: true`, selector redaksi tidak ditemukan di halaman
-- G6: resolusi salah, durasi lebih dari 58 detik, loudness di luar toleransi, thumbnail 2 MB atau lebih, chapter tidak dimulai dari 00:00
+- G6: resolusi salah, durasi lebih dari 58 detik, loudness di luar toleransi, thumbnail 2 MB atau lebih, chapter tidak dimulai dari 00:00, caption dengan lebih dari 3 hashtag
 - Render: file audio hilang, file audio rusak, aset gambar hilang, ffmpeg gagal di tengah (tidak ada file mp4 parsial yang tersisa)
 - Demo: elemen tidak ditemukan dalam batas waktu, environment variable kredensial kosong
 

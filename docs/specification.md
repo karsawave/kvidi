@@ -72,7 +72,7 @@ A failed gate stops the process and writes the reason to `build/gate-report.md`.
 
 | Gate | Passes if |
 |---|---|
-| G0 Value | `brief.yaml` fills in `penonton` and `alasan_tonton`, the channel profile is valid, and for `monetisasi` also `sumber_uang` (ads, affiliate, services, or products) |
+| G0 Value | `brief.yaml` fills in `penonton` and `alasan_tonton`, the channel profile is valid, `kendala`, `hasil`, and `pendapat` are filled in (except `demo`), and for `monetisasi` also `sumber_uang` (ads, affiliate, services, or products) |
 | G1 Niche | Skipped for `umum`. `brief.yaml` contains `autocomplete: ya` and `lorong-sepi.csv` has 10 rows. Passes if at least 5 videos are older than 12 months, OR at least 3 videos come from channels under 10,000 subscribers and have more views than the channel has subscribers. Fails if at least 7 videos come from channels above 100,000 subscribers. The fail rule overrides the pass rule |
 | G2 Evidence | The `bukti/` folder contains at least one screenshot, configuration, or work result of the owner |
 | G3 Script | The frontmatter of `naskah.md` contains `status: approved` and `approved_by: pemilik`. Claude only fills these in after the owner approves in chat. `gate.py setujui` locks the approval with a content fingerprint (`approved_sha256`), so it is void when the script changes |
@@ -98,8 +98,10 @@ The full sources are `references/monetisasi.md`, `references/niche.md`, `referen
 - Every number in the script has a source: an evidence file or a URL.
 - On-screen text is at most 6 words and does not copy the narration. Captions are exempt.
 - The opening has no greeting, logo, or small talk.
+- `kinetic-text` and 3D scenes are at most half of all scenes, except in demo mode.
+- A general topic or a list of facts is first turned into something the owner tested, measured, or did. The agent does this; no script checks it.
 
-Warnings (these do not fail the gate): the screen stays still too long, scene durations are uniform, the same template appears 3 times in a row, speech is too fast, narration has no pauses, volume is too flat.
+Warnings (these do not fail the gate): the screen stays still too long, scene durations are uniform, the same template appears 3 times in a row, the template order is identical to one of the last 3 videos in `published.json`, speech is too fast, narration has no pauses, volume is too flat. G3 also warns about the pattern "not X but Y", lists of three, and uniform sentence length.
 
 ## Skill structure
 
@@ -115,6 +117,9 @@ skills/kvidi/
     longform.md           two-column AV script, chapters, shot list
     demo.md               how to read a repo and write demo.yaml
     suara.md              spoken script, pauses, style, TTS, and recording
+    copywriting.md        how the copywriter works: hook, call to action, captions
+    editor.md             critical editor in a separate context, before G3
+    sutradara.md          choosing the picture for each scene and asking for recordings
     tontonan.md           hook, rhythm, visuals, and preview checks
     anti-slop.md          script tests and the list of banned phrases
     kata-kasar.txt        at least 50 ID words and 50 EN words
@@ -290,6 +295,7 @@ Contents of `out/`:
 | Title | At most 70 characters, and the script must deliver what the title promises |
 | Description | At most 5,000 characters. The affiliate disclosure is directly above the affiliate link |
 | Tags | At most 500 characters in total |
+| Captions (`tiktok.md`, `instagram.md`, `facebook.md`) | At most 3 hashtags, no banned phrases. Checked when the file exists |
 | Chapters | Start at 00:00, at least 3, each at least 10 seconds. Required for long videos |
 
 `checklist-upload.md` for YouTube contains the settings from section 7 of `references/monetisasi.md`: audience (made for kids), AI use, paid promotion, and the related video for Shorts.
@@ -318,13 +324,13 @@ Contents of `out/`:
 
 ## Required tests
 
-- G0: required fields empty, `channels.json` missing or invalid, unknown `tujuan`, `sumber_uang` outside the options
+- G0: required fields empty (including `kendala`, `hasil`, `pendapat`), `channels.json` missing or invalid, unknown `tujuan`, `sumber_uang` outside the options
 - G1: data that passes, data that fails, fail overriding pass, fewer than 10 rows, autocomplete no
 - G2: empty evidence folder
 - G3: status not yet approved, script changed after approval
-- G4: similarity above 0.6, an em dash, en dash, or ellipsis, a profane word, Shorts without related_video, no-voice mode outside demo mode, a scene without evidence, a number without a source, on-screen text over 6 words, a gameplay channel using TTS, purpose umum without related_video still passes
+- G4: similarity above 0.6, an em dash, en dash, or ellipsis, a profane word, Shorts without related_video, no-voice mode outside demo mode, a scene without evidence, a number without a source, on-screen text over 6 words, more than half of the scenes only text or 3D, repeated template order, a gameplay channel using TTS, purpose umum without related_video still passes
 - G5: an image without `aman: true`, a redaction selector not found on the page
-- G6: wrong resolution, longer than 58 seconds, loudness outside the tolerance, thumbnail of 2 MB or more, chapters not starting at 00:00
+- G6: wrong resolution, longer than 58 seconds, loudness outside the tolerance, thumbnail of 2 MB or more, chapters not starting at 00:00, a caption with more than 3 hashtags
 - Render: missing audio file, broken audio file, missing image asset, ffmpeg failing midway (no partial mp4 left behind)
 - Demo: element not found within the time limit, credential environment variable empty
 

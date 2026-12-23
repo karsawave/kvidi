@@ -4,7 +4,7 @@ Angka di file ini patokan awal, bukan aturan platform. Ganti dengan data retensi
 
 ## Hook
 
-Tulis 3 hook dengan mekanisme berbeda, misalnya hasil dulu, kesalahan dulu, dan pertanyaan yang sudah terlihat di layar. Pilih yang paling jujur terhadap isi dan tetap dimengerti tanpa suara.
+Pilihan mekanisme hook ada di `references/copywriting.md`. Pilih yang paling jujur terhadap isi dan tetap dimengerti tanpa suara.
 
 - Shorts: hasil atau masalah terlihat di detik pertama.
 - Video panjang: janji judul terlihat dalam 15 detik.
@@ -20,6 +20,9 @@ Satu video satu pertanyaan besar. Tiap adegan terjadi karena adegan sebelumnya. 
 - Satu fokus per frame. Zoom hanya ke bagian yang dibahas, dan satu gerak utama per adegan.
 - Potongan antar adegan cukup cut biasa. Transisi dipakai kalau punya arti.
 - Teks layar maksimal 6 kata dan menambah informasi, bukan menyalin narasi.
+- **Uji ganti gambar.** Kalau gambar adegan bisa ditukar dengan gambar dari internet tanpa ada yang sadar, gambar itu hiasan. Ganti dengan bukti pemilik.
+- Utamakan momen berubah: angka yang turun, error yang hilang, sebelum dan sesudah. Perlihatkan juga yang gagal.
+- Selingi `kinetic-text` dengan bukti. Dua adegan teks berturut-turut berarti bahannya kurang, jadi minta bahan ke pemilik.
 - 3D hanya untuk konsep yang tidak bisa difoto atau direkam, misalnya jalur data di jaringan.
 
 Hapus kalau muncul: stock footage, ikon mengambang, gambar AI hiasan, partikel, emoji, progress bar hiasan, dan logo di pojok sepanjang video.

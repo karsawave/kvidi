@@ -1,0 +1,53 @@
+# Sutradara visual
+
+Dibaca saat menyusun `storyboard.json` dan saat meminta pemilik merekam. Sutradara memutuskan apa yang dilihat penonton di tiap kalimat. Batas template dan format ada di `references/storyboard.md`, sedangkan yang harus dihapus ada di `references/tontonan.md`.
+
+## Dari kalimat ke gambar
+
+Untuk tiap adegan, jawab berurutan:
+
+1. **Apa yang berubah di layar?** Error menjadi hilang, angka turun, benda berpindah. Kalau tidak ada, gabungkan adegannya atau cari momen lain di `bukti/`.
+2. **Di mana mata harus melihat?** Satu tempat. Itu yang menjadi `zoom` atau `sorot`.
+3. **Kapan terlihat?** Gambar muncul bersama kata yang dibuktikannya, bukan setelah penjelasannya selesai.
+4. **Berapa lama ditahan?** Cukup untuk dibaca sekali di HP. Hasil terpenting ditahan paling lama.
+
+Pilih template dari buktinya:
+
+| Bukti | Template |
+|---|---|
+| Hasil, pesan error, atau setelan di layar | `screenshot-zoom` |
+| Baris yang diubah | `code` dengan `sorot` |
+| Perintah dan jawabannya | `terminal` |
+| Perbandingan angka yang punya sumber | `angka-3d` |
+| Alur yang tidak bisa difoto | `alur-3d` |
+| Tidak ada gambar yang lebih jujur daripada kalimatnya | `kinetic-text`, paling banyak separuh adegan bersama 3D |
+
+## Susunan
+
+- Adegan pertama memakai gambar terkuat yang tidak membocorkan jawabannya.
+- Selang-seling jarak: seluruh layar supaya paham tempatnya, lalu dekat supaya paham masalahnya.
+- Sebelum dan sesudah memakai potongan `zoom` yang sama, supaya yang terlihat berubah hanya hasilnya.
+- Jangan memakai urutan template yang sama dengan video sebelumnya hanya karena sudah tersedia.
+
+## Meminta rekaman
+
+Klip dari pemilik saat ini hanya bisa dipakai di video panjang, lewat adegan `rekam`. Untuk Shorts, minta foto atau screenshot. Jangan menjanjikan klip di Shorts.
+
+Tulis permintaan yang bisa langsung dikerjakan. Di video panjang, isinya masuk ke `visual` dan `setup`:
+
+| Isi | Kurang | Baik |
+|---|---|---|
+| Aksi | "Rekam router" | "Cabut kabel LAN kedua, lampunya mati, tahan 3 detik" |
+| Jarak | "Dari dekat" | "Lampu port memenuhi sepertiga gambar" |
+| Sudut | "Yang bagus" | "Sejajar mata, port menghadap kamera" |
+| Cahaya | "Yang terang" | "Hadap jendela, lampu ruangan mati supaya LED terlihat" |
+| Suara | Tidak disebut | "Biarkan bunyi klik kabel terdengar" |
+
+- Rekam 3 detik sebelum dan sesudah aksi supaya bisa dipotong.
+- Minta satu cadangan untuk momen yang tidak bisa diulang.
+- Ingatkan pemilik menutup data sensitif, wajah orang lain, dan notifikasi sebelum merekam.
+- Kegagalan ikut direkam. Itu sering menjadi bagian terbaik.
+
+## Sebelum pratinjau diserahkan
+
+Lihat `build/lembar.jpg` tanpa membaca naskah. Ceritakan urutan kejadiannya dari gambar saja. Bagian yang tidak bisa diceritakan perlu gambar lain, bukan teks tambahan.

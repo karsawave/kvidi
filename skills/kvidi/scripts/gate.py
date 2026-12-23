@@ -28,6 +28,7 @@ REF = pathlib.Path(__file__).resolve().parents[1] / "references"
 KEMASAN = {"title", "chapter-card", "lower-third", "end-card"}
 TEMPLATE3D = {"judul-3d", "alur-3d", "angka-3d"}  # dirender oleh scene3d.py
 TANPA_BUKTI = KEMASAN | TEMPLATE3D
+CERITA = ("kendala", "hasil", "pendapat")  # tanpa ini naskah bisa ditulis siapa saja
 SUMBER_UANG = {"iklan", "affiliate", "jasa", "produk"}
 MODE = {"shorts", "longform", "demo"}
 TUJUAN = {"monetisasi", "umum"}
@@ -38,6 +39,12 @@ ANGKA = re.compile(
     r"\d|\b(dua|tiga|empat|lima|enam|tujuh|delapan|sembilan|sepuluh|sebelas|seratus|seribu|belas|puluh|ratus|ribu|juta"
     r"|two|three|four|five|six|seven|eight|nine|ten|dozen|hundred|thousand|million)\b", re.I)
 SALAM = re.compile(r"\W*(halo|hallo|hai|hi|hello|hey|assalamu\w*|selamat (pagi|siang|sore|malam|datang)|welcome)\b", re.I)
+POLA_SLOP = (
+    ("bukan X tapi Y", re.compile(
+        r"\b(bukan|tidak hanya|nggak cuma|not only|not just)\b[^.?!]{1,60}\b(tapi|tetapi|melainkan|but)\b"
+        r"|\bini bukan\b[^.?!]{1,60}, ini\b|\b(it's|this is) not\b[^.?!]{1,60}, (it's|this is)\b", re.I)),
+    ("tiga serangkai", re.compile(r"\b\w+, \w+,? (dan|and) \w+", re.I)),
+)
 VIDEO_YT = re.compile(r"https?://(?:www\.|m\.)?(?:youtube\.com/watch\?v=|youtu\.be/)([\w-]{11})(?![\w-])")
 RAWAN = re.compile(r"\b(crack\w*|keygen|iptv|bajakan|torrent|bypass|warez)\b", re.I)
 RAHASIA = re.compile(
@@ -230,6 +237,17 @@ def periksa_teks(teks, asal, peringatan=None, diizinkan=()):
     return gagal + [f'{asal}: frasa slop "{f}"' for f in frasa if re.search(rf"(?<!\w){re.escape(f)}", rata)]
 
 
+def pola_slop(narasi):
+    """Pola yang sering dipakai AI. Hanya peringatan, karena kadang memang wajar. narasi: {id adegan: teks}."""
+    bersih = {i: " ".join(re.sub(r"\[[^\]]*\]|<[^>]*>|[*|]", " ", t).replace("\u2019", "'").split()) for i, t in narasi.items()}
+    pesan = [f"naskah.md {i}: pola {nama}, tulis ulang kalau tidak perlu"
+             for i, t in bersih.items() for nama, pola in POLA_SLOP if pola.search(t)]
+    panjang = [n for k in re.split(r"[.?!]+", " ".join(bersih.values())) if (n := len(kata(k)))]
+    if len(panjang) >= 5 and max(panjang) - min(panjang) <= 2:
+        pesan.append(f"naskah.md: panjang kalimat seragam ({min(panjang)} sampai {max(panjang)} kata), campur pendek dan panjang")
+    return pesan
+
+
 def izin_kata(brief):
     nilai = brief.get("kata_diizinkan") or []
     return [str(k).lower() for k in nilai] if isinstance(nilai, list) else []
@@ -238,7 +256,8 @@ def izin_kata(brief):
 # ---------- gerbang ----------
 def g0(d):
     b, h = baca_brief(d), Hasil()
-    for kunci in ("penonton", "alasan_tonton", *(["sumber_uang"] if monetisasi(b) else [])):
+    cerita = CERITA if b.get("mode") != "demo" else ()  # demo bercerita lewat aplikasinya
+    for kunci in ("penonton", "alasan_tonton", *cerita, *(["sumber_uang"] if monetisasi(b) else [])):
         if not str(b.get(kunci) or "").strip():
             h.gagal.append(f"brief.yaml: {kunci} masih kosong")
     for kunci in ("penonton", "alasan_tonton"):
@@ -332,6 +351,7 @@ def g3(d):
             h.gagal.append(f"naskah.md {i}: narasi dan layar kosong")
     # Teks dicek di sini juga, supaya pemilik tidak menyetujui naskah yang pasti gugur di G4.
     h.gagal += periksa_teks(isi, "naskah.md", h.peringatan, izin_kata(b))
+    h.peringatan += pola_slop({i: a.get("narasi", "") for i, a in adegan.items()})
     if meta.get("status") != "approved" or str(meta.get("approved_by")).lower() != "pemilik":
         h.gagal.append("naskah.md belum disetujui pemilik")
     elif meta.get("approved_sha256") != sidik(isi):
@@ -375,6 +395,21 @@ def di_bukti(d, path):
     return f.is_relative_to((d / "bukti").resolve()) and f.is_file()
 
 
+def resep_sama(d, sb, terbit):
+    """Slug dari 3 video terakhir yang terbit dengan urutan template persis sama."""
+    def resep(x):
+        return x.get("format"), [s.get("template") for s in x["scenes"]]
+    lain = [str(v["slug"]) for v in terbit if v.get("slug") and v["slug"] != d.resolve().name]
+    sama = []
+    for slug in lain[-3:]:
+        try:
+            if len(sb["scenes"]) >= 3 and resep(baca_storyboard(d.resolve().parent / slug)) == resep(sb):
+                sama.append(slug)
+        except Gagal:  # storyboard lama sudah dihapus atau rusak, bukan urusan video ini
+            continue
+    return sama
+
+
 def g4(d):
     b, sb, h = baca_brief(d), baca_storyboard(d), Hasil()
     salah, izin = h.gagal.append, izin_kata(b)
@@ -384,14 +419,17 @@ def g4(d):
             salah(f"storyboard.json: {kunci} berbeda dengan brief.yaml")
 
     # konsep unik
+    terbit = d.resolve().parents[1] / "published.json"
+    terbit = baca_json(terbit, list) if terbit.exists() else []
+    for slug in resep_sama(d, sb, terbit):
+        h.peringatan.append(f"urutan template sama persis dengan video {slug}, ubah susunannya")
     judul, outline = sb.get("judul"), sb.get("outline")
     if not judul or not isinstance(outline, list) or not outline:
         salah("storyboard.json: judul dan outline (daftar) wajib diisi untuk cek kemiripan")
     else:
         ini = " ".join([str(judul), *map(str, outline)])
         h.gagal += periksa_teks(ini, "storyboard.json judul dan outline", h.peringatan, izin)
-        terbit = d.resolve().parents[1] / "published.json"
-        for v in baca_json(terbit, list) if terbit.exists() else []:
+        for v in terbit:
             if v.get("slug") == d.resolve().name:
                 continue
             isi = v.get("outline") or []
@@ -475,6 +513,9 @@ def g4(d):
         salah("pembuka memakai kartu kemasan, mulai dari bukti atau teks hook")
     if all(str(s.get("template")) in TANPA_BUKTI for s in scenes):
         salah("semua adegan hanya kemasan, isi utama harus hasil kerja pemilik")
+    teks_saja = sum(str(s.get("template")) in TEMPLATE3D | {"kinetic-text"} for s in scenes)
+    if mode != "demo" and teks_saja * 2 > len(scenes):
+        salah(f"{teks_saja} dari {len(scenes)} adegan hanya teks atau 3D, maksimal separuh. Tambah adegan yang memperlihatkan bukti")
     if len(scenes) > 2 and not any("[jeda" in a.get("narasi", "") for a in naskah.values()):
         h.peringatan.append("narasi tanpa satu pun [jeda], kemungkinan terdengar datar")
     return h

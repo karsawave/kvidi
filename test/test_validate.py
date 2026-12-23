@@ -154,3 +154,16 @@ def test_metadata_lolos():
     assert "minimal 3" in str(validate.cek_metadata(tanpa_chapter, "longform"))
     affiliate = "Link di bawah adalah link affiliate.\nhttps://s.shopee.co.id/a\nhttps://amzn.to/b\n\n00:00 Masalah"
     assert validate.cek_metadata(META.replace("00:00 Masalah", affiliate), "longform") == []
+
+
+@pytest.mark.parametrize("isi,potongan", [
+    ("Dua jam saya salah menuduh DNS. #traefik #homelab #selfhosted", None),
+    ("# TikTok\n\nDua jam saya salah menuduh DNS.\n\n- [ ] Cek warna #22d3ee di https://x.id/#a", None),
+    ("Lupa port? #a #b #c #d", "4 hashtag"),
+    ("Yuk simak caranya", "yuk simak"),
+    ("Port \u2014 lupa", "em dash"),
+])
+def test_caption_platform(v, isi, potongan):
+    (v.out / "tiktok.md").write_text(isi, encoding="utf-8")
+    alasan = [a for a in validate.periksa(v.dir).gagal if "tiktok.md" in a]
+    assert (alasan == []) if potongan is None else any(potongan in a for a in alasan), alasan

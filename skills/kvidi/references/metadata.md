@@ -40,6 +40,11 @@ Tulis 5 judul dan pilih satu. Judul memuat kata kunci dari G1 dan hasil yang spe
 - Kurang: "Cara Setting Traefik Terbaru 2026 Lengkap"
 - Baik: "Semua App Homelab Pakai Domain Sendiri Tanpa Buka Port"
 
+- Kurang: "5 Fakta Unik WiFi yang Jarang Diketahui"
+- Baik: "WiFi Saya Hilang di Tembok Ketiga"
+
+Judul yang bisa dipasang di video channel lain ditulis ulang.
+
 ## Thumbnail
 
 Teks thumbnail tidak mengulang judul. Pakai satu gambar dari `bukti/` dengan satu fokus, lalu cek pada lebar 200 px. Video game: tanpa kekerasan grafis.

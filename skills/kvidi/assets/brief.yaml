@@ -13,11 +13,12 @@ sumber_uang:               # iklan, affiliate, jasa, produk. Boleh kosong untuk 
 kata_kunci:
 autocomplete: tidak        # ya, tidak. Diisi pemilik
 
-# Cerita, dari pengalaman pemilik
+# Cerita, dari pengalaman pemilik. kendala, hasil, dan pendapat wajib untuk shorts dan longform (G0)
 masalah:
 percobaan:
 kendala:
 hasil:
+pendapat:                  # penilaian pemilik yang bisa dibantah, misalnya kapan cara ini tidak layak dipakai
 
 related_video:             # wajib untuk shorts bertujuan monetisasi
 kata_diizinkan: []         # kata di kata-kasar.txt yang wajar di video ini, atas persetujuan pemilik

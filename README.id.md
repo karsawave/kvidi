@@ -92,7 +92,9 @@ Skill menanyakan yang tidak bisa ditemukannya, lalu berhenti menunggu persetujua
 
 ### Dari kwav, di dalam subagent
 
-Plugin ini berisi subagent `kvidi-runner` ([agents/kvidi-runner.md](agents/kvidi-runner.md)). [kwav](https://github.com/karsawave/kwav) memakainya untuk `/kwav video`: output render tidak masuk ke percakapan Anda, dan kwav meminta setiap persetujuan kepada Anda. Kalau Anda menyalin folder skill, salin juga `agents/kvidi-runner.md` ke `~/.claude/agents/`.
+Plugin ini berisi subagent `kvidi-runner` ([agents/kvidi-runner.md](agents/kvidi-runner.md)). [kwav](https://github.com/karsawave/kwav) memakainya untuk `/kwav video`: output render tidak masuk ke percakapan Anda, dan kwav meminta setiap persetujuan kepada Anda. Kalau Anda menyalin folder skill, salin juga isi `agents/` ke `~/.claude/agents/`.
+
+Subagent kedua, `kvidi-editor` ([agents/kvidi-editor.md](agents/kvidi-editor.md)), mencocokkan tiap naskah dengan bukti Anda sebelum Anda diminta menyetujuinya. Subagent ini hanya bisa membaca file.
 
 ## Dokumentasi
 

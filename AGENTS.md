@@ -15,6 +15,7 @@ This repo is one Agent Skill: `skills/kvidi/`. To make a video, follow its [SKIL
 
 - The skill content is Indonesian, and `SKILL.md` stays under 500 lines. The skill is general: do not write the name of a specific channel, brand, or owner in it.
 - kwav uses `agents/kvidi-runner.md` for `/kwav video`. If its summary format or statuses change, also update "Video delegation" in kwav's SKILL.md. The runner never approves anything itself.
+- `agents/kvidi-editor.md` stays read-only (`Read, Glob, Grep`). A subagent may not be able to start another one, so kwav starts the editor after the runner returns a script.
 - Docs come in pairs: `name.md` (English) and `name.id.md` (Indonesian). Change both. `AGENTS.md`, `CLAUDE.md`, and `CHANGELOG.md` are English only.
 - No em dash, en dash, ellipsis character, or curly quotes anywhere (CI fails on them).
 - User-visible changes go under `## Unreleased` in `CHANGELOG.md`.

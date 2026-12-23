@@ -16,7 +16,7 @@ Pakai file MP4 vertikal yang sama, versi **tanpa musik**. Lisensi YouTube Audio 
 
 Tulis satu file `out/<platform>.md` berisi caption, hashtag, dan checklist:
 
-- Caption ditulis ulang per platform, bukan disalin. Kalimat pertama menyebut masalah atau hasilnya.
+- Caption ditulis ulang per platform, bukan disalin. Pegangannya di `references/copywriting.md`.
 - Maksimal 3 hashtag yang benar-benar menggambarkan isi.
 - Arahkan ke video panjang lewat link di bio atau komentar, sesuai yang didukung platform.
 - Jangan mengunggah file yang membawa watermark platform lain.

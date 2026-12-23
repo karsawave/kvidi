@@ -1,6 +1,6 @@
 ---
 name: kvidi
-description: kvidi (Karsa Wave Video). Gunakan skill ini untuk merencanakan, menulis, membuat, atau memeriksa video tentang topik apa pun, untuk channel atau brand mana pun, di YouTube, Shorts, TikTok, Instagram Reels, dan Facebook. Cakupannya naskah, storyboard, narasi TTS atau rekaman, Shorts, paket produksi video panjang, demo aplikasi dari sebuah repo, thumbnail, judul, dan deskripsi. Cocok untuk channel yang mengejar monetisasi maupun video umum seperti promosi produk, tutorial, dan portofolio. Pakai juga saat pengguna menyebut ide video, hook, retensi, syarat monetisasi YPP, atau meminta "bikin konten dari project ini" tanpa menyebut nama skill. Jangan dipakai untuk stock footage, artikel blog, atau sekadar mengompres dan mengonversi berkas video.
+description: kvidi (Karsa Wave Video). Gunakan skill ini untuk merencanakan, menulis, membuat, atau memeriksa video tentang topik apa pun, untuk channel atau brand mana pun, di YouTube, Shorts, TikTok, Instagram Reels, dan Facebook. Cakupannya naskah, storyboard, narasi TTS atau rekaman, Shorts, paket produksi video panjang, demo aplikasi dari sebuah repo, thumbnail, judul, deskripsi, dan caption sosmed. Cocok untuk channel yang mengejar monetisasi maupun video umum seperti promosi produk, tutorial, dan portofolio. Pakai juga saat pengguna menyebut ide video, hook, retensi, syarat monetisasi YPP, atau meminta "bikin konten dari project ini" tanpa menyebut nama skill. Jangan dipakai untuk stock footage, artikel blog, atau sekadar mengompres dan mengonversi berkas video.
 compatibility: Butuh uv dan Python 3.11+. Render butuh ffmpeg dan Node.js 22.19+. TTS butuh GEMINI_API_KEY. Demo butuh Chromium Playwright. 3D butuh Blender 4.2+.
 metadata:
   version: "0.6.0"
@@ -10,7 +10,7 @@ metadata:
 
 Membuat video dari bukti kerja nyata, untuk channel dan topik apa pun. "Pemilik" di skill ini berarti pengguna yang memiliki channel atau videonya.
 
-Tulis naskah dalam `bahasa` di profil channel. Bicara dengan pemilik dalam bahasa yang ia pakai.
+Untuk semua teks yang dibaca atau didengar penonton, bekerja sebagai copywriter sosmed senior dengan pegangan `references/copywriting.md`. Tulis naskah dalam `bahasa` di profil channel. Bicara dengan pemilik dalam bahasa yang ia pakai.
 
 ## Profil channel dan tujuan
 
@@ -65,7 +65,7 @@ Semua file satu video ada di `videos/<slug>/`. Salin daftar ini dan tandai sambi
 
 ```
 - [ ] 1. brief.yaml dari assets/brief.yaml, lalu G0, G1, G2
-- [ ] 2. naskah.md, lalu G3
+- [ ] 2. naskah.md, editor kritis, lalu G3
 - [ ] 3. storyboard.json, lalu G4 dan G5
 - [ ] 4. Audio per adegan, lalu P1
 - [ ] 5. Pratinjau, lalu P2
@@ -73,11 +73,11 @@ Semua file satu video ada di `videos/<slug>/`. Salin daftar ini dan tandai sambi
 - [ ] 7. Paket upload di out/
 ```
 
-1. **Brief.** Isi dari bahan yang ada. Tanyakan hanya yang tidak bisa ditemukan, maksimal 5 pertanyaan sekaligus. Untuk tujuan `monetisasi`, baca `references/niche.md` untuk G1.
-2. **Naskah.** Format `naskah.md` untuk semua mode ada di `references/shorts.md`. Baca semua isi `bukti/` dulu, lalu `references/anti-slop.md`, `references/suara.md`, dan `references/tontonan.md`. Tulis 3 hook yang berbeda mekanismenya, pilih satu, dan jelaskan alasannya dalam satu kalimat. Jalankan `--sampai G3` dan bereskan semua kegagalan teks sebelum meminta persetujuan pemilik.
-3. **Storyboard.** `text` dan `layar` disalin dari naskah yang disetujui, karena G4 menolak yang berbeda. Formatnya ada di `references/storyboard.md`. Tiap adegan menunjuk bukti yang membenarkan kalimatnya. Baca `references/monetisasi.md` untuk G4.
+1. **Brief.** Kalau topiknya umum atau berupa kumpulan fakta, baca "Topik generik" di `references/anti-slop.md` dan ubah sudutnya bersama pemilik dulu. Isi dari bahan yang ada. Tanyakan hanya yang tidak bisa ditemukan, maksimal 5 pertanyaan sekaligus. Untuk tujuan `monetisasi`, baca `references/niche.md` untuk G1.
+2. **Naskah.** Format `naskah.md` untuk semua mode ada di `references/shorts.md`. Baca semua isi `bukti/` dulu, lalu `references/copywriting.md`, `references/anti-slop.md`, `references/suara.md`, dan `references/tontonan.md`. Tulis 3 hook yang berbeda mekanismenya, pilih satu, dan jelaskan alasannya dalam satu kalimat. Jalankan `--sampai G3` dan bereskan semua kegagalan teks. Kerjakan juga "Uji naskah" di `references/anti-slop.md` dan pertimbangkan peringatannya. Setelah itu jalankan editor kritis di konteks terpisah (`references/editor.md`), bereskan temuannya, lalu minta persetujuan pemilik dengan tiga catatan yang diminta di sana.
+3. **Storyboard.** `text` dan `layar` disalin dari naskah yang disetujui, karena G4 menolak yang berbeda. Pilih gambarnya sebagai sutradara dengan `references/sutradara.md`. Formatnya ada di `references/storyboard.md`. Tiap adegan menunjuk bukti yang membenarkan kalimatnya. Baca `references/monetisasi.md` untuk G4.
 4. **Audio dan pratinjau.** Sebelum meminta P2, lihat sendiri `build/lembar.jpg` dan `still-*.jpg`, lalu bereskan peringatan skrip. Minta pemilik mendengar dan menonton. Pertanyaan untuk P2: "Di detik berapa kamu ingin menggeser layar?"
-5. **Paket upload.** Baca `references/metadata.md` dan tulis `out/metadata.md`. Berkas lain dibuat `package.py` dan `thumbnail.py`. Lihat `build/thumbnail-200.png`: kalau teks atau gambarnya tidak terbaca, ganti. Untuk TikTok, Instagram, atau Facebook, baca juga `references/platform.md`.
+5. **Paket upload.** Baca `references/metadata.md` dan bagian judul, ajakan, serta caption di `references/copywriting.md`, lalu tulis `out/metadata.md`. Berkas lain dibuat `package.py` dan `thumbnail.py`. Lihat `build/thumbnail-200.png`: kalau teks atau gambarnya tidak terbaca, ganti. Untuk TikTok, Instagram, atau Facebook, baca juga `references/platform.md`.
 
 ## Gerbang
 
@@ -85,14 +85,14 @@ Gerbang yang gagal menghentikan alur. Perbaiki penyebabnya di bahan atau naskah,
 
 | Gerbang | Lolos jika |
 |---|---|
-| G0 Nilai | `penonton` dan `alasan_tonton` terisi spesifik, profil channel sah, dan `sumber_uang` terisi untuk `monetisasi` |
+| G0 Nilai | `penonton` dan `alasan_tonton` terisi spesifik, `kendala`, `hasil`, dan `pendapat` terisi (kecuali demo), profil channel sah, dan `sumber_uang` terisi untuk `monetisasi` |
 | G1 Niche | Uji Lorong Sepi lolos. Dilewati untuk `umum` |
 | G2 Bukti | `bukti/` berisi minimal satu hasil kerja pemilik |
 | G3 Naskah | Pemilik menyetujui naskah |
-| G4 Keaslian | Lolos `references/anti-slop.md` dan butir **[gerbang]** di `references/monetisasi.md`. Bandingkan judul dan outline dengan `published.json` |
+| G4 Keaslian | Lolos `references/anti-slop.md` dan butir **[gerbang]** di `references/monetisasi.md`. Bandingkan judul dan outline dengan `published.json`. Adegan teks dan 3D maksimal separuh (kecuali demo) |
 | G5 Redaksi | Tiap gambar sudah dilihat, data sensitif masuk `redact`, dan `aman: true` |
 | P1, P2 | Pemilik menyetujui audio, lalu pratinjau |
-| G6 Teknis | Resolusi, durasi, loudness, dan metadata sesuai batas |
+| G6 Teknis | Resolusi, durasi, loudness, metadata, dan caption sesuai batas |
 
 ## Jebakan
 
@@ -107,6 +107,7 @@ Gerbang yang gagal menghentikan alur. Perbaiki penyebabnya di bahan atau naskah,
 - **Musik YouTube Audio Library hanya untuk versi YouTube.** Versi platform lain tanpa musik.
 - **Shorts maksimal 58 detik.** Untuk `monetisasi`, `related_video` wajib diisi.
 - **Upload dilakukan pemilik.** Skill hanya menyiapkan paketnya.
+- **Lolos filter frasa belum berarti tidak generik.** Skrip hanya mengenali kata. Uji naskah dan uji ganti gambar dikerjakan agent.
 
 ## Hemat token
 

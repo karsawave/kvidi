@@ -77,13 +77,21 @@ def test_skill_patuh_aturan_tanda_baca_sendiri():
 
 def test_brief_memuat_isian_gerbang():
     brief = yaml.safe_load((SKILL / "assets/brief.yaml").read_text(encoding="utf-8"))
-    assert {"penonton", "alasan_tonton", "sumber_uang", "autocomplete", "related_video"} <= set(brief)
+    assert {"penonton", "alasan_tonton", "sumber_uang", "autocomplete", "related_video", *gate.CERITA} <= set(brief)
 
 
 def test_font_beserta_lisensi():
     for nama in ("Inter", "JetBrainsMono"):
         assert (SKILL / f"assets/fonts/{nama}.ttf").stat().st_size > 50_000
         assert "SIL OPEN FONT LICENSE" in (SKILL / f"assets/fonts/{nama}-OFL.txt").read_text(encoding="utf-8").upper()
+
+
+def test_agent():
+    for f in (REPO / "agents").glob("*.md"):
+        meta = yaml.safe_load(f.read_text(encoding="utf-8").split("---\n")[1])
+        assert meta["name"] == f.stem and meta["skills"] == META["name"]
+    editor = yaml.safe_load((REPO / "agents/kvidi-editor.md").read_text(encoding="utf-8").split("---\n")[1])
+    assert editor["tools"] == "Read, Glob, Grep"  # editor tidak boleh mengubah naskah atau menyetujui
 
 
 def test_versi_sama():

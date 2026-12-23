@@ -17,7 +17,7 @@ my-videos/
   channels.json
   videos/
     traefik-404/
-      brief.yaml         purpose and audience
+      brief.yaml         purpose, audience, and your story
       bukti/             your evidence: screenshots, configs
       naskah.md          the script you approve
       storyboard.json    one entry per scene

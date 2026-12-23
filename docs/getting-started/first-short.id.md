@@ -17,7 +17,7 @@ video-saya/
   channels.json
   videos/
     traefik-404/
-      brief.yaml         tujuan dan penonton
+      brief.yaml         tujuan, penonton, dan cerita Anda
       bukti/             bukti kerja: screenshot, konfigurasi
       naskah.md          naskah yang Anda setujui
       storyboard.json    satu isian per adegan
