@@ -141,6 +141,7 @@ skills/kvidi/
     validate.py           G6 (Fase 2)
     tts.py                naskah ke audio per adegan (Fase 3)
     render.py             storyboard.json ke HyperFrames lalu mp4 (Fase 3)
+    waktu_kata.py         detik tiap kata di audio, dipanggil render.py
     thumbnail.py          (Fase 4)
     progress.py           sisa target monetisasi (Fase 4)
     demo_capture.py       demo.yaml ke rekaman app, demo atau tutorial (Fase 5)
@@ -233,7 +234,7 @@ published.json           video terbit (slug, judul, outline, titik turun retensi
 6. Audio: musik 18 dB di bawah suara, turun saat ada ucapan, dan turun 20 dB lagi selama jeda minimal 0,6 detik di antara ucapan. `efek` menambah satu suara asli dari `bukti/` per adegan Shorts sebelum P1, lebih pelan dari ucapan. Loudness dua tahap (ukur, lalu gain linear, limiter hanya untuk puncak) ke I=-14, TP=-1,5. Output AAC 48 kHz stereo 192 kbps.
 7. Caption dibakar, maksimal 2 baris, 24 karakter per baris untuk Shorts dan 42 untuk 16:9. Waktunya mengikuti bagian yang diucapkan dengan mendeteksi jeda di audio.
 8. Sebelum render penuh: 3 still terpadat, lembar cuplikan satu frame per detik, dan pratinjau resolusi rendah bersuara. Gambar yang diam lebih dari 4 detik dilaporkan dari hasil `freezedetect` pada area di atas caption.
-9. `pada` di `zoom` (1 sampai 3 langkah) dan `sorot` memulai gerakan saat kata itu diucapkan. Detiknya diperkirakan dari bagian bersuara dan jumlah huruf, dan menempel ke awal ucapan kalau katanya tepat setelah jeda. Cara ini berlaku untuk TTS dan rekaman.
+9. `pada` di `zoom` (1 sampai 3 langkah) dan `sorot` memulai gerakan saat kata itu diucapkan. `waktu_kata.py` menyelaraskan `text` ke audionya (faster-whisper `small`, lokal di CPU), dan hasilnya disimpan di `build/`. Kalau ucapannya tidak cocok, adegannya lebih dari 30 detik, atau modelnya tidak ada, detiknya diperkirakan dari bagian bersuara dan jumlah huruf, dengan peringatan. Cara ini berlaku untuk TTS dan rekaman.
 
 Area teks yang bebas tombol di TikTok, Reels, dan Shorts sekaligus: y 288 sampai 1248, x 120 sampai 888 (sampai 780 di bawah y 840). Angkanya dari pemeriksa HyperFrames.
 
@@ -346,6 +347,7 @@ Isi `out/`:
 - ffmpeg dan ffprobe 6+ (Fase 2)
 - `GEMINI_API_KEY` dari environment variable, akun berbayar (Fase 3)
 - Chromium dari Playwright (Fase 5)
+- Sekitar 464 MB untuk model pengenal ucapan, diunduh sekali dari Hugging Face saat `pada` pertama kali dipakai
 - Blender (Fase 6)
 - Berjalan di komputer pemilik (Windows atau Linux)
 

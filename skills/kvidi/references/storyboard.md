@@ -54,7 +54,7 @@
 | `aman` | `true` hanya setelah asetnya dilihat |
 
 - Contoh zoom bertahap: `"zoom": [{"x": 0, "y": 0, "w": 800, "h": 450}, {"x": 40, "y": 300, "w": 400, "h": 225, "pada": "satu label"}]`
-- Detik `pada` diperkirakan dari suara dan jumlah huruf, paling tepat untuk kata pertama setelah `[jeda]`. Jarak antar langkah zoom minimal 0,7 detik, dan terlalu dekat ditolak `render.py audio`.
+- Detik `pada` dicari di audionya, di komputer ini, untuk TTS dan rekaman. Pemakaian pertama mengunduh model sekitar 464 MB. Kalau ucapannya tidak cocok dengan `text`, adegannya lebih dari 30 detik, atau modelnya tidak bisa diunduh, `render.py audio` memberi peringatan dan memakai perkiraan yang bisa meleset 2 detik: perbaiki sebabnya, atau periksa waktunya di pratinjau. Jarak antar langkah zoom minimal 0,7 detik, dan terlalu dekat ditolak `render.py audio`.
 - Kartu kemasan dan adegan 3D boleh tanpa bukti dan tanpa narasi, tetapi angka di dalamnya tetap butuh `sumber`.
 - Adegan 3D maksimal 6 detik. Pakai hanya untuk yang tidak bisa direkam: alur data, perbandingan angka, judul pembuka.
   - `judul-3d`: teks dari `layar`, maksimal 3 baris x 14 karakter. Di video panjang menggantikan `title` sebagai `out/intro.mp4`.

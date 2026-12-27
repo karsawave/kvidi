@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- Pictures can follow the narration: `pada` in `zoom` and `sorot` names the word that starts the movement. It works for TTS and recordings
+- Pictures can follow the narration: `pada` in `zoom` and `sorot` names the word that starts the movement. It works for TTS and recordings. The time is found in the audio by a local speech recognition model (464 MB, downloaded on first use), with an estimate and a warning when that is not possible
 - `zoom` accepts up to 3 steps in one scene, and `sorot` can mark a line as wrong or right (`nada`) with a color and a sign
 - The preview reports pictures that stay still for more than 4 seconds, measured from the rendered video
 - G4 rejects a `sorot` line outside the lines on screen

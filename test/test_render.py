@@ -25,6 +25,12 @@ def suara(path, pola, vol=0.1):
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"aevalsrc='{ekspresi}':s=24000:d={total}", str(path)], check=True)
 
 
+@pytest.fixture(autouse=True)
+def tanpa_model(monkeypatch):
+    """Test tidak mengunduh model. Yang butuh hasil dengar mengganti fungsi ini sendiri."""
+    monkeypatch.setattr(render, "dengar", lambda tugas, bahasa: None)
+
+
 @pytest.fixture
 def r(p):
     suara(p.dir / "audio/s01.wav", [(0.8, 0), (1.2, 1), (0.5, 0), (1.0, 1), (0.8, 0)])
@@ -173,6 +179,53 @@ def test_jeda_panjang():
     assert render.jeda_panjang([{**a, "detik": 3.0}, a]) == [(2.0, 3.1)]
     kartu = {"bagian": [], "detik": 2.0}
     assert render.jeda_panjang([kartu, a, kartu, a, kartu]) == []
+
+
+def test_cocokkan_kata_dengan_audio():
+    teks, bagian = "Lalu jalankan npm install. [jeda] *Tunggu* sampai sepuluh menit.", [(0, 1.8), (2, 4)]
+    audio = [(" Lalu", 0.0), (" jalankan", 0.4), (" npm", 0.9), (" install.", 1.3), (" Tunggu", 1.85), (" sampai", 2.6), (" 10", 3.0), (" menit.", 9.0)]
+    assert render.cocokkan(teks, ["npm install", "Tunggu", "sampai"], audio, bagian) == {
+        "npm install": 0.9, "Tunggu": 2, "sampai": 2.6}  # kata di tengah hening pindah ke awal ucapan
+    assert render.cocokkan(teks, ["sepuluh", "menit"], audio, bagian) == {}  # salah dengar, dan di luar durasi
+
+
+def test_waktu_kata_disimpan_dan_cadangan(r, monkeypatch):
+    s = r.sb["scenes"][1]
+    s["zoom"] = [{**KOTAK, "pada": "ketik"}]
+    r.simpan()
+    info = render.susun(r.dir)  # model tidak ada: tetap jalan dengan perkiraan
+    assert [p for p in info["peringatan"] if "s02" in p and "ketik" in p and "perkiraan" in p]
+    assert not list((r.dir / "build").glob("kata-*"))  # kegagalan tidak disimpan
+
+    dipanggil = []
+
+    def dengar(tugas, bahasa):
+        dipanggil.append((len(tugas), bahasa))
+        return [[[" Sekarang", 0.0], [" cukup", 0.3], [" ketik", 1.0], [" namanya.", 1.2]]]
+    monkeypatch.setattr(render, "dengar", dengar)
+    for _ in range(2):
+        info = render.susun(r.dir)
+        assert info["adegan"][1]["zoom"][0]["t"] == pytest.approx(0.7) and "perkiraan" not in " ".join(info["peringatan"])
+    assert dipanggil == [(1, "id")]  # hanya adegan dengan pada, dan hanya sekali
+    suara(r.dir / "audio/s02.wav", [(1.6, 1)], vol=0.4)
+    render.susun(r.dir)
+    assert len(dipanggil) == 2  # audio berubah, dihitung ulang
+    del s["zoom"]
+    r.simpan()
+    render.susun(r.dir)
+    assert len(dipanggil) == 2
+
+    s["zoom"] = [{**KOTAK, "pada": "namanya"}]
+    r.simpan()
+    suara(r.dir / "audio/s02.wav", [(1.7, 1)], vol=0.4)
+    monkeypatch.setattr(render, "dengar", lambda tugas, bahasa: ["ada di adegan yang ucapannya tidak cocok dengan text"])
+    assert "tidak cocok dengan text, waktunya perkiraan" in " ".join(render.susun(r.dir)["peringatan"])
+
+
+def test_alat_waktu_kata_tidak_ada(monkeypatch, tmp_path):
+    monkeypatch.undo()
+    monkeypatch.setenv("UV", str(tmp_path / "tidak-ada"))
+    assert render.dengar([], "id") is None
 
 
 def test_efek(r):

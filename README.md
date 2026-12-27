@@ -81,6 +81,7 @@ If you installed the earlier `karsawave-video` skill, remove that folder first.
 | Shorts, cards, demos, and tutorials | Node.js 22.19+, then `npm ci --ignore-scripts --prefix <skill-folder>/engine` once |
 | Demos and tutorials | Chromium: `uv run --with playwright==1.66.1 playwright install chromium` |
 | Generated narration | `GEMINI_API_KEY` from a paid account. The script and your voice sample are sent to Google |
+| Pictures or sounds on a spoken word (`pada`) | About 464 MB for a speech recognition model, downloaded on first use. Your audio stays on your computer |
 | 3D scenes | Blender 4.2+ |
 
 Made for Windows and Linux.
