@@ -110,6 +110,8 @@ def test_waktu_gerak():
     s["zoom"][1]["pada"] = "log"
     with pytest.raises(gate.Gagal, match="terlalu dekat"):
         render.waktu_gerak(s, 6, bagian)
+    kutipan = {"id": "s01", "template": "kutipan", "text": s["text"], "stabilo": {"teks": "red", "pada": "Lihat"}}
+    assert render.waktu_gerak(kutipan, 6, bagian)[1] == {"stabilo": {"t": 1.7, "teks": "red"}}
     kode = {"id": "s01", "template": "code", "text": s["text"], "sorot": [3, {"baris": 4, "pada": "Lihat", "nada": "salah"}]}
     assert render.waktu_gerak(kode, 6, bagian)[1] == {3: {"t": 0, "nada": None}, 4: {"t": 1.7, "nada": "salah"}}
 
@@ -376,3 +378,37 @@ def test_gerak_mengikuti_kata(r, tmp_path):
     assert awal < kedua
     f = [frame(kode, x) for x in (awal - 0.1, awal + 0.3, kedua + 0.3)]
     assert [(ada(x, merah), ada(x, hijau)) for x in f] == [(False, False), (True, False), (True, True)]
+
+
+@pytest.mark.render
+def test_kutipan(r, tmp_path):
+    """Kartu terpanjang tidak menyentuh caption, dan stabilonya baru muncul saat katanya diucapkan."""
+    isi = "Signals on the 5 GHz band are absorbed by walls \u2014 so range indoors is shorter than on 2.4 GHz, and every additional wall reduces the usable range even further."
+    assert 150 <= len(isi) <= gate.MAKS_KUTIPAN
+    r.naskah("Sekarang cukup ketik *namanya*.", "Dindingnya menyerap. Jadi jaraknya pendek.")
+    a, b = r.sb["scenes"]
+    a.update(template="screenshot-zoom", assets=["bukti/dashboard.png"])
+    b.update(template="kutipan", text="Dindingnya menyerap. Jadi jaraknya pendek.", assets=[], redact=[], sumber=["https://contoh.id/data"],
+             stabilo={"teks": "range indoors is shorter", "pada": "Jadi"})
+    r.simpan()
+    r.referensi("https://contoh.id/data", kutipan=isi)
+    suara(r.dir / "audio/s02.wav", [(1.2, 1), (0.6, 0), (1.5, 1)], vol=0.4)
+    render.audio(r.dir)
+    gate.setujui_tahap(r.dir, "audio", "pemilik")
+    render.pratinjau(r.dir)
+    t = render.susun(r.dir)["adegan"][1]["sorot"]["stabilo"]["t"]
+
+    def frame(x):
+        f = tmp_path / "f.png"
+        render.ff("-ss", f"{x:.3f}", "-i", next((r.dir / "build/adegan").glob("s02-*.mp4")), "-frames:v", "1", "-update", "1", f)
+        with Image.open(f) as im:
+            return im.convert("RGB")
+
+    def warna(im, uji):
+        return sum(n for n, c in im.getcolors(3_000_000) if uji(*c))
+    sebelum, sesudah = frame(t - 0.1), frame(t + 0.7)
+    stabilo = lambda r, g, b: 110 < r < 180 and g > 200 and b > 200  # aksen #22D3EE yang dimudakan
+    kartu = lambda r, g, b: min(r, g, b) > 235
+    assert warna(sesudah, stabilo) > warna(sebelum, stabilo) + 5000
+    assert warna(sesudah.crop((130, 296, 770, 1064)), kartu) > 100_000
+    assert warna(sesudah.crop((0, 1066, 1080, 1100)), kartu) == 0  # ada jarak ke caption di y 1104

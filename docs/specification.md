@@ -99,7 +99,8 @@ The full sources are `references/monetisasi.md`, `references/niche.md`, `referen
 - Every number in the script has a source: an evidence file or a URL. Every URL is recorded in `referensi.md` with publisher, type, date checked, exact quote, and the claim it supports (G3 and G4). AI answers, search pages, and Wikipedia are rejected as sources.
 - On-screen text is at most 6 words (12 for `tutorial` steps) and does not copy the narration. Captions are exempt.
 - The opening has no greeting, logo, or small talk. Only `tutorial` may open with a `chapter-card`.
-- `kinetic-text`, 3D, and `simulasi-2d` scenes are at most half of all scenes, except in `demo` and `tutorial`.
+- `kutipan` text comes from `referensi.md`: one URL per scene, at most 160 characters, an exact match, with the publisher and the date checked on screen. The 6-word limit, punctuation rules, and banned phrases do not apply to it, but personal data and profanity are still checked. Shorts only.
+- `kinetic-text`, `kutipan`, 3D, and `simulasi-2d` scenes are at most half of all scenes, except in `demo` and `tutorial`.
 - A general topic or a list of facts is first turned into something the owner tested, measured, or did. The agent does this; no script checks it.
 
 Warnings (these do not fail the gate): the screen stays still too long, scene durations are uniform, the same template appears 3 times in a row, the template order is identical to one of the last 3 videos in `published.json`, speech is too fast, narration has no pauses, volume is too flat. G3 also warns about the pattern "not X but Y", lists of three, and uniform sentence length.
@@ -132,7 +133,7 @@ skills/kvidi/
     channels.json         example channel profile to copy
     fonts/
     templates/            shorts.html (Phase 3) and kartu.html (Phase 4), containing:
-      title  kinetic-text  screenshot-zoom  code  terminal
+      title  kinetic-text  screenshot-zoom  code  terminal  kutipan
       chapter-card  lower-third  end-card  demo-clip  thumbnail
     blender/              3D templates (Phase 6)
   engine/                 pinned HyperFrames and GSAP versions (Phase 3)
@@ -234,7 +235,7 @@ published.json           published videos (slug, title, outline, retention drop 
 6. Audio: music is 18 dB below the voice, drops during speech, and drops another 20 dB during pauses of at least 0.6 seconds between spoken parts. `efek` adds one real sound from `bukti/` per Shorts scene before P1, quieter than the voice. Two-pass loudness (measure, then linear gain, limiter only for peaks) to I=-14, TP=-1.5. Output is AAC 48 kHz stereo at 192 kbps.
 7. Captions are burned in, at most 2 lines, 24 characters per line for Shorts and 42 for 16:9. Their timing follows the spoken parts by detecting pauses in the audio.
 8. Before the full render: the 3 densest stills, a contact sheet with one frame per second, and a low-resolution preview with sound. A picture that stays still for more than 4 seconds is reported, measured with `freezedetect` on the area above the captions.
-9. `pada` in `zoom` (1 to 3 steps) and `sorot` starts the movement when that word is spoken. `waktu_kata.py` aligns `text` with the audio (faster-whisper `small`, local on the CPU), and the result is stored in `build/`. When the speech does not match, the scene is longer than 30 seconds, or the model is missing, the time is estimated from the spoken parts and the letter count, with a warning. This works for TTS and recordings.
+9. `pada` in `zoom` (1 to 3 steps), `sorot`, and `stabilo` starts the movement when that word is spoken. `waktu_kata.py` aligns `text` with the audio (faster-whisper `small`, local on the CPU), and the result is stored in `build/`. When the speech does not match, the scene is longer than 30 seconds, or the model is missing, the time is estimated from the spoken parts and the letter count, with a warning. This works for TTS and recordings.
 
 The text area that is free of buttons on TikTok, Reels, and Shorts at once: y 288 to 1248, x 120 to 888 (to 780 below y 840). The numbers come from the HyperFrames checker.
 

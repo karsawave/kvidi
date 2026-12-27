@@ -8,6 +8,7 @@
 - Numbers in simulations no longer shift sideways while counting
 - Music now drops during long pauses instead of getting louder right before the result. Videos with music need P2 again
 - `efek` plays one real sound from `bukti/` on a chosen word in a Shorts scene. It is part of the audio the owner approves in P1
+- `kutipan` template for Shorts: shows the exact quote from `referensi.md` with its publisher and date checked, and `stabilo` highlights one phrase when it is spoken. Quote scenes count toward the limit of half text scenes
 - Shorts guide: show the first guess that turned out to be wrong, when it really happened
 
 ## kvidi 0.7.0 · 2026-12-23

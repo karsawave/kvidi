@@ -35,15 +35,15 @@ from PIL import Image
 import scene3d
 import sensor
 import simulasi
-from gate import (REKAM_APP, REF, SIMULASI, Gagal, baca, baca_brief, baca_json, baca_storyboard, kata, letak_kata, profil,
-                  wajib_lolos)
+from gate import (KUTIPAN, REKAM_APP, REF, SIMULASI, Gagal, baca, baca_brief, baca_json, baca_storyboard, catatan_kutipan, di_dalam,
+                  kata, letak_kata, profil, wajib_lolos)
 from validate import MAKS_TUTORIAL, jalankan, loudness, probe
 
 SKILL = REF.parent
 ENGINE = SKILL / "engine/node_modules"
 FPS = 30
 MAKS_DETIK = 57.9  # batas 58 dikurangi bantalan akhir AAC
-TEMPLATE = {"kinetic-text", "screenshot-zoom", "code", "terminal", "end-card", SIMULASI} | scene3d.TEMPLATE3D
+TEMPLATE = {"kinetic-text", "screenshot-zoom", "code", "terminal", "end-card", SIMULASI, KUTIPAN} | scene3d.TEMPLATE3D
 KARTU = {"title": ("intro", 3), "chapter-card": ("chapter", 3), "end-card": ("end-card", 20), "lower-third": ("lower-third", 5)}
 PASANG = f"mesin render belum dipasang, jalankan: npm ci --ignore-scripts --prefix {SKILL / 'engine'}"
 LANGKAH = 0.02  # detik per jendela analisis suara
@@ -178,7 +178,7 @@ def dengar(tugas, bahasa):
 
 def daftar_pada(s):
     zoom = s.get("zoom") or []
-    isi = [*(zoom if isinstance(zoom, list) else [zoom]), *(s.get("sorot") or []), s.get("efek")]
+    isi = [*(zoom if isinstance(zoom, list) else [zoom]), *(s.get("sorot") or []), s.get("stabilo"), s.get("efek")]
     return list(dict.fromkeys(x["pada"] for x in isi if isinstance(x, dict) and x.get("pada")))
 
 
@@ -257,6 +257,9 @@ def waktu_gerak(s, detik, bagian, waktu={}):
             x = x if isinstance(x, dict) else {"baris": x}
             t = detik_kata(s["text"], x["pada"], bagian, waktu) if x.get("pada") else 0
             sorot[x["baris"]] = {"t": round(t, 3), "nada": x.get("nada")}
+    elif s["template"] == KUTIPAN and (x := s.get("stabilo")):
+        t = detik_kata(s["text"], x["pada"], bagian, waktu) if x.get("pada") else 0
+        sorot["stabilo"] = {"t": round(t, 3), "teks": x["teks"]}
     return zoom, sorot, peringatan
 
 
@@ -357,9 +360,9 @@ def susun(d):
         a["zoom"], a["sorot"], pesan = waktu_gerak(s, a["detik"], a["bagian"], a["waktu"])
         peringatan += pesan
         a["efek"] = siapkan_efek(d, s, a["detik"], a["bagian"], a["waktu"])
-        diam = s["template"] in {"code", "kinetic-text", "end-card"} or s["template"] == "screenshot-zoom" and not s.get("zoom")
+        diam = s["template"] in {"code", "kinetic-text", "end-card", KUTIPAN} or s["template"] == "screenshot-zoom" and not s.get("zoom")
         if diam and a["detik"] > 5 and not any(x["t"] for x in a["sorot"].values()):
-            peringatan.append(f"{i}: layar diam {a['detik']:.0f} detik, pecah adegan, atau tambahkan zoom atau sorot dengan pada")
+            peringatan.append(f"{i}: layar diam {a['detik']:.0f} detik, pecah adegan, atau tambahkan zoom, sorot, atau stabilo dengan pada")
     total = sum(a["detik"] for a in adegan)
     if total > maks:
         raise Gagal(f"total {total:.1f} detik, maksimal {maks}. Potong naskah, jangan percepat suara")
@@ -496,8 +499,15 @@ def tulis_proyek(d, a, pertama, channel, folder):
         data |= siapkan_kode(d, s, a["sorot"])
     elif template == SIMULASI:
         data["sim"] = simulasi.hitung(d, s)[0]
+    elif template == KUTIPAN:
+        isi, catatan = catatan_kutipan(d, s)
+        stabilo = a["sorot"].get("stabilo", {"t": 0, "teks": ""})
+        awal = di_dalam(stabilo["teks"], isi)[0] if stabilo["teks"] else len(isi)
+        akhir = awal + len(stabilo["teks"])
+        data["kutipan"] = {"isi": [isi[:awal], isi[awal:akhir], isi[akhir:]], "t": stabilo["t"],
+                           "penerbit": catatan["penerbit"], "dicek": catatan["dicek"]}
     isi_template("shorts.html", data, a["frame"], channel, folder)
-    return len(teks) + len(data["layar"]) + sum(len(b["teks"]) for b in data.get("baris", []))
+    return len(teks) + len(data["layar"]) + sum(len(b["teks"]) for b in data.get("baris", [])) + len("".join(data.get("kutipan", {}).get("isi", [])))
 
 
 def nama_cache(i, folder, ekstensi="mp4"):

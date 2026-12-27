@@ -93,6 +93,56 @@ def test_deskripsi_mencantumkan_sumber(p):
     assert any("mencantumkan sumber" in a for a in validate.periksa(p.dir).gagal)
 
 
+PANJANG = "Range is lower on the 5 GHz band \u2014 walls absorb more of the signal\u2026 " + "Place the access point in the open and away from metal objects. " * 2
+
+
+def kutip(p, kutipan=PANJANG, sumber=(URL,), penerbit="Lembaga Contoh", **ubah):
+    s = p.sb["scenes"][1]
+    s.update({"template": "kutipan", "assets": [], "redact": [], "sumber": list(sumber), **ubah})
+    p.sb["scenes"][0].update(template="screenshot-zoom", assets=["bukti/dashboard.png"])
+    p.simpan()
+    p.referensi(URL, "https://contoh.id/lain", kutipan=kutipan, penerbit=penerbit)
+    return p.hasil("G4").gagal
+
+
+def test_kutipan_lolos(p):
+    # em dash dan elipsis milik sumbernya dibiarkan, karena kutipan harus persis
+    assert kutip(p, potongan="lower on the 5 GHz band \u2014 walls absorb more of the signal\u2026",
+                 stabilo={"teks": "walls absorb", "pada": "ketik"}) == []
+    del p.sb["scenes"][1]["potongan"]
+    assert kutip(p, kutipan="Range is lower.", stabilo={"teks": "lower"}) == []  # utuh, dan stabilo sejak awal
+
+
+@pytest.mark.parametrize("ubah,potongan", [
+    ({}, "huruf, maksimal 160"),
+    ({"potongan": "Range is lower on the 6 GHz band"}, "tidak sama persis"),
+    ({"potongan": "range is lower"}, "tidak sama persis"),
+    ({"potongan": "ange is lower"}, "tidak sama persis"),  # terpotong di tengah kata
+    ({"potongan": "Range is lower", "stabilo": {"teks": "higher"}}, "stabilo butuh teks"),
+    ({"potongan": "Range is lower", "stabilo": {"teks": "low"}}, "stabilo butuh teks"),
+    ({"potongan": "Range is lower", "stabilo": "lower"}, "stabilo butuh teks"),
+    ({"potongan": "Range is lower", "stabilo": {"teks": "lower", "pada": "besok"}}, "tidak ada di text"),
+    ({"potongan": "Range is lower", "sumber": (URL, "https://contoh.id/lain")}, "tepat satu URL"),
+    ({"potongan": "Range is lower", "sumber": ("bukti/dashboard.png",)}, "tepat satu URL"),
+    ({"potongan": "Range is lower", "sumber": ("https://contoh.id/baru",)}, "belum dicatat"),
+    ({"potongan": "Range is lower", "layar": "Kata mereka"}, "tidak memakai layar"),
+    ({"kutipan": "Hubungi budi@contoh.co.id"}, "s02 kutipan: ada"),
+    ({"kutipan": "This is shit."}, "kata kasar"),
+])
+def test_kutipan_ditolak(p, ubah, potongan):
+    assert any(potongan in a for a in kutip(p, **ubah)), kutip(p, **ubah)
+
+
+def test_kutipan_bukan_bukti_pemilik(p):
+    assert kutip(p, potongan="Range is lower") == []
+    p.sb["scenes"][0].update(template="kinetic-text", assets=[])
+    p.simpan()
+    assert any("maksimal separuh" in a for a in p.hasil("G4").gagal)
+    p.sb["scenes"][1]["text"] = ""
+    p.simpan()
+    assert any("narasi kosong" in a for a in p.hasil("G4").gagal)
+
+
 def test_contoh_di_dokumen(p):
     contoh = re.search(r"```markdown\n(.*?)```", (gate.REF / "sumber.md").read_text(encoding="utf-8"), re.S)[1]
     p.tulis("referensi.md", contoh)
