@@ -230,7 +230,7 @@ published.json           published videos (slug, title, outline, retention drop 
 3. `hyperframes check` must report no errors before rendering.
 4. Output: H.264 yuv420p at 30 fps. Files are written under a temporary name and renamed after the process ends with code 0.
 5. During revisions, only changed scenes are rendered again.
-6. Audio: music is 18 dB below the voice and drops during speech. Two-pass loudness (measure, then linear gain, limiter only for peaks) to I=-14, TP=-1.5. Output is AAC 48 kHz stereo at 192 kbps.
+6. Audio: music is 18 dB below the voice, drops during speech, and drops another 20 dB during pauses of at least 0.6 seconds between spoken parts. `efek` adds one real sound from `bukti/` per Shorts scene before P1, quieter than the voice. Two-pass loudness (measure, then linear gain, limiter only for peaks) to I=-14, TP=-1.5. Output is AAC 48 kHz stereo at 192 kbps.
 7. Captions are burned in, at most 2 lines, 24 characters per line for Shorts and 42 for 16:9. Their timing follows the spoken parts by detecting pauses in the audio.
 8. Before the full render: the 3 densest stills, a contact sheet with one frame per second, and a low-resolution preview with sound. A picture that stays still for more than 4 seconds is reported, measured with `freezedetect` on the area above the captions.
 9. `pada` in `zoom` (1 to 3 steps) and `sorot` starts the movement when that word is spoken. The time is estimated from the spoken parts and the letter count, and snaps to the start of speech when the word comes right after a pause. This works for TTS and recordings.
@@ -371,7 +371,7 @@ Contents of `out/`:
 - G5: an image without `aman: true`, a redaction selector not found on the page, personal data in an evidence text file
 - G6: wrong resolution, longer than 58 seconds, loudness outside the tolerance, thumbnail of 2 MB or more, chapters not starting at 00:00, a caption with more than 3 hashtags, a source URL missing from the description
 - Simulation: dangerous formulas rejected, results match theory (parabola, free-space loss, diffusion, M/M/c queue), a formula without a test, broken CSV
-- Render: missing audio file, broken audio file, missing image asset, ffmpeg failing midway (no partial mp4 left behind), zoom steps too close together, the picture changing only after its word is spoken, a still picture detected
+- Render: missing audio file, broken audio file, missing image asset, ffmpeg failing midway (no partial mp4 left behind), zoom steps too close together, the picture changing only after its word is spoken, a still picture detected, music not rising in a long pause, a sound effect that is broken, silent, or longer than its scene
 - Demo: typed text visible in the vertical version (full-width field, long text, hidden textarea), subtitle inside its band, element not found within the time limit, credential environment variable empty
 - Tutorial: upload from outside `bukti/`, `bab` without a `chapter-card`, longer than 300 seconds, an option that does not stay selected
 - Sensor: every pattern found, ordinary numbers left alone, data that arrives late, iframes and shadow DOM, columns and labels, a page that removes the cover, different data giving the same blur (also in SVG text)

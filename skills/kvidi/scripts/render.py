@@ -48,6 +48,9 @@ PASANG = f"mesin render belum dipasang, jalankan: npm ci --ignore-scripts --pref
 LANGKAH = 0.02  # detik per jendela analisis suara
 GERAK = 0.7  # detik per gerakan zoom, sama dengan durasinya di shorts.html
 MAKS_DIAM = 4  # detik
+JEDA_PANJANG = 0.6  # detik tanpa ucapan sebelum musik ikut turun
+TURUN_MUSIK = 20  # dB selama jeda panjang, karena kompresor yang lepas menaikkannya 10 sampai 16 dB
+EFEK_DB = -24  # bagian terkeras efek suara, sekitar 6 sampai 10 dB di bawah ucapan
 
 
 # ---------- alat luar ----------
@@ -91,17 +94,38 @@ class Ucapan:
     variasi: float  # simpangan volume antar potongan 0,4 detik, dalam dB
 
 
+def volume_jendela(f, hz=8000):
+    """Volume tiap LANGKAH detik dalam dB, atau None kalau berkasnya bukan audio."""
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-ac", "1", "-ar", str(hz), "-f", "s16le", "-"], capture_output=True)
+    if r.returncode or not r.stdout:
+        return None
+    sampel, n = array.array("h", r.stdout), int(hz * LANGKAH)
+    return [20 * math.log10(max(1, math.sqrt(sum(x * x for x in sampel[i:i + n]) / n)) / 32768)
+            for i in range(0, len(sampel) - n + 1, n)]
+
+
+def siapkan_efek(d, s, detik, bagian):
+    """Mulai tepat di bunyinya (hening di awal rekaman dibuang), lebih pelan dari ucapan, dan tidak lewat dari adegannya."""
+    if not (efek := s.get("efek")):
+        return None
+    f = d / efek["berkas"]
+    db = volume_jendela(f, 48000)  # klik pendek kehilangan nada tingginya di 8 kHz
+    if not db:
+        raise Gagal(f"{s['id']}: efek {efek['berkas']} rusak atau bukan audio")
+    if max(db) < -55:
+        raise Gagal(f"{s['id']}: efek {efek['berkas']} hening")
+    awal = next(i for i, v in enumerate(db) if v > max(db) - 25) * LANGKAH
+    t = detik_kata(s["text"], efek["pada"], bagian)
+    return {"berkas": f, "awal": awal, "t": t, "lama": min(len(db) * LANGKAH - awal, detik - t), "gain": EFEK_DB - max(db)}
+
+
 def ucapan(f):
     """Cari bagian yang diucapkan dari volume, relatif terhadap volume terkerasnya."""
     if not f.is_file():
         raise Gagal(f"audio/{f.name} belum ada")
-    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(f), "-ac", "1", "-ar", "8000", "-f", "s16le", "-"], capture_output=True)
-    if r.returncode or not r.stdout:
+    db = volume_jendela(f)
+    if db is None:
         raise Gagal(f"audio/{f.name} rusak atau bukan audio")
-    sampel = array.array("h", r.stdout)
-    n = int(8000 * LANGKAH)
-    db = [20 * math.log10(max(1, math.sqrt(sum(x * x for x in sampel[i:i + n]) / n)) / 32768)
-          for i in range(0, len(sampel) - n + 1, n)]
     keras = sorted(db)[int(len(db) * 0.95)] if db else -99
     if keras < -55:
         raise Gagal(f"audio/{f.name} hening")
@@ -201,7 +225,14 @@ def tulis_audio(adegan, tujuan):
             proses = ""
         sampel = round(a["detik"] * 48000)
         saring.append(f"[{n}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=mono,{proses}"
-                      f"apad=whole_len={sampel},atrim=end_sample={sampel}[a{n}]")
+                      f"apad=whole_len={sampel},atrim=end_sample={sampel}[{'u' if a.get('efek') else 'a'}{n}]")
+    for n, a in enumerate(adegan):
+        if e := a.get("efek"):
+            pudar = min(0.15, e["lama"] / 2)
+            saring.append(f"[{masukan.count('-i')}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=mono,volume={e['gain']:.2f}dB,"
+                          f"afade=t=out:st={e['lama'] - pudar:.3f}:d={pudar:.3f},adelay={round(e['t'] * 1000)}[e{n}];"
+                          f"[u{n}][e{n}]amix=inputs=2:duration=first:normalize=0[a{n}]")
+            masukan += ["-ss", f"{e['awal']:.3f}", "-t", f"{e['lama']:.3f}", "-i", e["berkas"]]
     gabung = "".join(f"[a{n}]" for n in range(len(adegan))) + f"concat=n={len(adegan)}:v=0:a=1,pan=stereo|c0=c0|c1=c0[o]"
     sementara = tujuan.with_suffix(".part.wav")
     try:
@@ -252,6 +283,7 @@ def susun(d):
             raise Gagal(f"{i}: adegan 3D {a['detik']:.1f} detik, maksimal {scene3d.MAKS_DETIK:.0f}. Pecah narasinya jadi dua adegan")
         a["zoom"], a["sorot"], pesan = waktu_gerak(s, a["detik"], a["bagian"])
         peringatan += pesan
+        a["efek"] = siapkan_efek(d, s, a["detik"], a["bagian"])
         diam = s["template"] in {"code", "kinetic-text", "end-card"} or s["template"] == "screenshot-zoom" and not s.get("zoom")
         if diam and a["detik"] > 5 and not any(x["t"] for x in a["sorot"].values()):
             peringatan.append(f"{i}: layar diam {a['detik']:.0f} detik, pecah adegan, atau tambahkan zoom atau sorot dengan pada")
@@ -270,15 +302,33 @@ def susun(d):
             "sidik": hashlib.sha256(suara.read_bytes()).hexdigest()}
 
 
-def campur_musik(d, suara, nama, tujuan):
-    """Musik 18 dB di bawah suara, dan turun lagi saat ada ucapan."""
+def jeda_panjang(adegan):
+    """[(mulai, selesai)] jeda di antara dua ucapan. Kartu tanpa narasi bukan jeda, musiknya tetap terdengar."""
+    hasil, awal, akhir = [], 0.0, None
+    for a in adegan:
+        if not a["bagian"]:
+            akhir = None
+        for x, y in a["bagian"]:
+            if akhir is not None and awal + x - akhir >= JEDA_PANJANG:
+                hasil.append((round(akhir, 3), round(awal + x, 3)))
+            akhir = awal + y
+        awal += a["detik"]
+    return hasil
+
+
+def campur_musik(d, suara, nama, tujuan, jeda=()):
+    """Musik 18 dB di bawah suara, turun lagi saat ada ucapan, dan paling pelan di jeda panjang. Tanpa itu kompresornya
+    melepas musik tepat sebelum hasil diperlihatkan."""
     musik = d / "music" / pathlib.Path(nama).name
     if not musik.is_file():
         raise Gagal(f"music/{musik.name} belum ada")
     gain = loudness(suara)[0] - 18 - loudness(musik)[0]
+    # Dilepas setelah ucapan mulai lagi, saat kompresor sudah menekan. Kalau lebih awal, musik melonjak sesaat.
+    lereng = "+".join(f"clip(min((t-{a})/0.15,({b}+0.2-t)/0.2),0,1)" for a, b in jeda)
+    turun = f",volume='pow(10,-{TURUN_MUSIK}/20*({lereng}))':eval=frame" if jeda else ""
     ff("-i", suara, "-stream_loop", "-1", "-i", musik, "-filter_complex",
        f"[1:a]aresample=48000,aformat=channel_layouts=stereo,volume={gain:.2f}dB[m];[0:a]asplit[s][k];"
-       "[m][k]sidechaincompress=threshold=0.02:ratio=3:attack=80:release=600[md];"
+       f"[m][k]sidechaincompress=threshold=0.02:ratio=3:attack=80:release=600{turun}[md];"
        "[s][md]amix=inputs=2:duration=first:normalize=0[o]", "-map", "[o]", "-c:a", "pcm_s24le", tujuan)
 
 
@@ -460,7 +510,7 @@ def sidik_video(d, info):
     f = d / "music" / pathlib.Path(musik).name if musik else None
     isi = [a["video"].name for a in info["adegan"]] + [info["sidik"]]
     if f and f.is_file():
-        isi.append(hashlib.sha256(f.read_bytes()).hexdigest())
+        isi += [hashlib.sha256(f.read_bytes()).hexdigest(), f"turun {TURUN_MUSIK}"]  # aturan musik berubah, P2 diulang
     return hashlib.sha256("|".join(isi).encode()).hexdigest()
 
 
@@ -470,7 +520,7 @@ def gabung(d, info, musik, tujuan, *video):
         tmp = pathlib.Path(tmp)
         sumber = info["suara"]
         if musik:
-            campur_musik(d, sumber, musik, tmp / "campur.wav")
+            campur_musik(d, sumber, musik, tmp / "campur.wav", jeda_panjang(info["adegan"]))
             sumber = tmp / "campur.wav"
         master(sumber, tmp / "audio.m4a")
         daftar = tmp / "daftar.txt"
