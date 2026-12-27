@@ -38,10 +38,11 @@
 | `label` | Untuk `alur-3d`: 3 sampai 6 nama kotak berurutan, maksimal 16 karakter, tiap kata harus ada di `text` atau `layar` adegan itu |
 | `batang` | Untuk `angka-3d`: 2 sampai 4 `{"label": "Sebelum", "nilai": 45, "teks": "45 dtk"}`. Batang terakhir berwarna aksen. Wajib punya `sumber` |
 | `simulasi` | Untuk `simulasi-2d`, lihat `references/simulasi.md`. Wajib punya `sumber`, kecuali grafik dari CSV pemilik |
-| `baris`, `sorot` | Untuk `code` dan `terminal`: `baris` berisi `[awal, akhir]` (maksimal 14 baris, 40 kolom), `sorot` berisi nomor baris. Baris terminal berawalan `$ ` tampil sebagai perintah |
+| `baris`, `sorot` | Untuk `code` dan `terminal`: `baris` berisi `[awal, akhir]` (maksimal 14 baris, 40 kolom), `sorot` berisi nomor baris, atau `{"baris": 4, "pada": "label", "nada": "salah"}`. `nada` opsional: `salah` atau `benar`, tampil sebagai warna dan tanda, dan membuat batasnya 38 kolom. Baris terminal berawalan `$ ` tampil sebagai perintah |
 | `visual`, `setup` | Untuk `rekam` di video panjang, lihat `references/longform.md` |
 | `thumbnail` | Di tingkat atas: `{"aset": "bukti/x.png", "teks": "Tanpa nomor port", "redact": [], "aman": true, "zoom": {...}}`. Teks maksimal 4 kata, `zoom` opsional |
-| `zoom` | Bagian gambar yang dibesarkan, dalam piksel gambar asli |
+| `zoom` | Bagian gambar yang dibesarkan, dalam piksel gambar asli. Satu kotak, atau daftar 1 sampai 3 kotak yang dilewati berurutan |
+| `pada` | Di kotak `zoom` dan di `sorot`: kata atau potongan kalimat di `text` yang memicu gerakannya. Harus muncul tepat sekali. Wajib untuk kotak `zoom` kedua dan ketiga. Tanpa `pada`, zoom mulai di awal adegan dan sorotan menyala sejak awal |
 | `jeda_setelah` | 0,1 bersambung, 0,3 normal, 0,6 sampai 1,0 sebelum hasil |
 | `durasi` | Hanya untuk kartu tanpa narasi, dalam detik |
 | `suara` | `rekaman` atau `tts`. `tanpa` hanya untuk mode demo dan tutorial, dan wajib punya `layar` |
@@ -51,6 +52,8 @@
 | `redact` | Piksel pada gambar asli. Satu gambar per adegan kalau ada kotak. Tulis `[]` kalau tidak ada |
 | `aman` | `true` hanya setelah asetnya dilihat |
 
+- Contoh zoom bertahap: `"zoom": [{"x": 0, "y": 0, "w": 800, "h": 450}, {"x": 40, "y": 300, "w": 400, "h": 225, "pada": "satu label"}]`
+- Detik `pada` diperkirakan dari suara dan jumlah huruf, paling tepat untuk kata pertama setelah `[jeda]`. Jarak antar langkah zoom minimal 0,7 detik, dan terlalu dekat ditolak `render.py audio`.
 - Kartu kemasan dan adegan 3D boleh tanpa bukti dan tanpa narasi, tetapi angka di dalamnya tetap butuh `sumber`.
 - Adegan 3D maksimal 6 detik. Pakai hanya untuk yang tidak bisa direkam: alur data, perbandingan angka, judul pembuka.
   - `judul-3d`: teks dari `layar`, maksimal 3 baris x 14 karakter. Di video panjang menggantikan `title` sebagai `out/intro.mp4`.

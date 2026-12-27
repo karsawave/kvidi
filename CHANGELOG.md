@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- Pictures can follow the narration: `pada` in `zoom` and `sorot` names the word that starts the movement. It works for TTS and recordings
+- `zoom` accepts up to 3 steps in one scene, and `sorot` can mark a line as wrong or right (`nada`) with a color and a sign
+- The preview reports pictures that stay still for more than 4 seconds, measured from the rendered video
+- G4 rejects a `sorot` line outside the lines on screen
+- Numbers in simulations no longer shift sideways while counting
+- Shorts guide: show the first guess that turned out to be wrong, when it really happened
+
 ## kvidi 0.7.0 · 2026-12-23
 - kvidi stands for Karsa Wave Video; the full name is in the skill title, description, and docs
 - `AGENTS.md` is English, and the specification is available in English (`docs/specification.md`) and Indonesian (`docs/specification.id.md`)

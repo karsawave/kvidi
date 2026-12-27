@@ -8,7 +8,7 @@ Untuk tiap adegan, jawab berurutan:
 
 1. **Apa yang berubah di layar?** Error menjadi hilang, angka turun, benda berpindah. Kalau tidak ada, gabungkan adegannya atau cari momen lain di `bukti/`.
 2. **Di mana mata harus melihat?** Satu tempat. Itu yang menjadi `zoom` atau `sorot`.
-3. **Kapan terlihat?** Gambar muncul bersama kata yang dibuktikannya, bukan setelah penjelasannya selesai.
+3. **Kapan terlihat?** Gambar muncul bersama kata yang dibuktikannya, bukan setelah penjelasannya selesai. Tulis kata itu di `pada`.
 4. **Berapa lama ditahan?** Cukup untuk dibaca sekali di HP. Hasil terpenting ditahan paling lama.
 
 Pilih template dari buktinya:
@@ -28,6 +28,8 @@ Pilih template dari buktinya:
 
 - Adegan pertama memakai gambar terkuat yang tidak membocorkan jawabannya.
 - Selang-seling jarak: seluruh layar supaya paham tempatnya, lalu dekat supaya paham masalahnya.
+- Adegan lebih dari 4 detik di satu gambar memakai `zoom` bertahap: pesan error, baris penyebabnya, lalu hasilnya. Tiap langkah memperlihatkan hal baru, bukan gerak kosong.
+- `nada: salah` dan `nada: benar` hanya untuk baris yang terbukti salah atau benar di `bukti/`.
 - Sebelum dan sesudah memakai potongan `zoom` yang sama, supaya yang terlihat berubah hanya hasilnya.
 - Jangan memakai urutan template yang sama dengan video sebelumnya hanya karena sudah tersedia.
 
