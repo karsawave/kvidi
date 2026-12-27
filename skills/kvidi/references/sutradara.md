@@ -22,7 +22,8 @@ Pilih template dari buktinya:
 | Alur yang tidak bisa difoto | `alur-3d` |
 | Deret angka dari CSV pemilik | `simulasi-2d` jenis `grafik` |
 | Gerak atau sebaran yang tidak bisa direkam | `simulasi-2d`, lihat `references/simulasi.md` |
-| Tidak ada gambar yang lebih jujur daripada kalimatnya | `kinetic-text`, paling banyak separuh adegan bersama 3D dan simulasi |
+| Klaim dari luar yang menentukan isi video | `kutipan`, dengan `stabilo` di frasa yang membuktikan kalimatnya |
+| Tidak ada gambar yang lebih jujur daripada kalimatnya | `kinetic-text`, paling banyak separuh adegan bersama kutipan, 3D, dan simulasi |
 
 ## Susunan
 

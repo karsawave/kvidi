@@ -42,6 +42,13 @@ mendukung: s03, sinyal melemah saat jarak bertambah
 - Kalau hasil pemilik berbeda dengan sumber, tampilkan keduanya.
 - Tidak ada sumber yang layak berarti klaimnya dihapus.
 
+## Tampilkan kutipannya
+
+Di Shorts, klaim yang menentukan isi video bisa diperlihatkan lewat template `kutipan` (`references/storyboard.md`). Kutipan bukan bukti kerja pemilik, jadi pasangkan dengan hasilnya sendiri.
+
+- `potongan` mengambil satu kalimat atau anak kalimat utuh. Jangan membuang kata yang mengubah artinya, misalnya "tidak", "sampai", atau syaratnya.
+- Kutipan berbahasa lain tampil apa adanya. Artinya disampaikan narasi, bukan diterjemahkan di kartunya.
+
 ## Setelah terbit
 
 Kalau ternyata ada yang salah, beri tahu pemilik. Usulkan koreksi di deskripsi dan komentar yang disematkan, atau penggantian video kalau kesalahannya membahayakan.

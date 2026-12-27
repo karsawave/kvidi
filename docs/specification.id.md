@@ -99,7 +99,8 @@ Sumber lengkapnya ada di `references/monetisasi.md`, `references/niche.md`, `ref
 - Tiap angka di naskah punya sumber: file bukti atau URL. Tiap URL tercatat di `referensi.md` dengan penerbit, jenis, tanggal dicek, kutipan persis, dan klaim yang didukung (G3 dan G4). Jawaban AI, halaman pencarian, dan Wikipedia ditolak sebagai sumber.
 - Teks layar maksimal 6 kata (12 untuk langkah `tutorial`) dan tidak menyalin narasi. Caption dikecualikan.
 - Pembuka tanpa salam, logo, atau basa-basi. Hanya `tutorial` yang boleh dibuka dengan `chapter-card`.
-- Adegan `kinetic-text`, 3D, dan `simulasi-2d` maksimal separuh dari semua adegan, kecuali `demo` dan `tutorial`.
+- Teks `kutipan` diambil dari `referensi.md`: satu URL per adegan, maksimal 160 huruf, sama persis, dengan penerbit dan tanggal dicek di layar. Batas 6 kata, tanda baca, dan frasa terlarang tidak berlaku untuk isinya, tetapi data pribadi dan kata kasar tetap diperiksa. Khusus Shorts.
+- Adegan `kinetic-text`, `kutipan`, 3D, dan `simulasi-2d` maksimal separuh dari semua adegan, kecuali `demo` dan `tutorial`.
 - Topik umum atau kumpulan fakta diubah dulu menjadi hal yang diuji, diukur, atau dikerjakan pemilik. Bagian ini dikerjakan agent, tidak diperiksa skrip.
 
 Peringatan (tidak menggagalkan): layar diam terlalu lama, durasi adegan seragam, template sama 3 kali berturut-turut, urutan template sama persis dengan salah satu dari 3 video terakhir di `published.json`, tempo bicara terlalu cepat, narasi tanpa jeda, volume terlalu datar. G3 juga memperingatkan pola "bukan X tapi Y", tiga serangkai, dan panjang kalimat yang seragam.
@@ -132,7 +133,7 @@ skills/kvidi/
     channels.json         contoh profil channel untuk disalin
     fonts/
     templates/            shorts.html (Fase 3) dan kartu.html (Fase 4), berisi:
-      title  kinetic-text  screenshot-zoom  code  terminal
+      title  kinetic-text  screenshot-zoom  code  terminal  kutipan
       chapter-card  lower-third  end-card  demo-clip  thumbnail
     blender/              template 3D (Fase 6)
   engine/                 versi HyperFrames dan GSAP yang dikunci (Fase 3)
@@ -234,7 +235,7 @@ published.json           video terbit (slug, judul, outline, titik turun retensi
 6. Audio: musik 18 dB di bawah suara, turun saat ada ucapan, dan turun 20 dB lagi selama jeda minimal 0,6 detik di antara ucapan. `efek` menambah satu suara asli dari `bukti/` per adegan Shorts sebelum P1, lebih pelan dari ucapan. Loudness dua tahap (ukur, lalu gain linear, limiter hanya untuk puncak) ke I=-14, TP=-1,5. Output AAC 48 kHz stereo 192 kbps.
 7. Caption dibakar, maksimal 2 baris, 24 karakter per baris untuk Shorts dan 42 untuk 16:9. Waktunya mengikuti bagian yang diucapkan dengan mendeteksi jeda di audio.
 8. Sebelum render penuh: 3 still terpadat, lembar cuplikan satu frame per detik, dan pratinjau resolusi rendah bersuara. Gambar yang diam lebih dari 4 detik dilaporkan dari hasil `freezedetect` pada area di atas caption.
-9. `pada` di `zoom` (1 sampai 3 langkah) dan `sorot` memulai gerakan saat kata itu diucapkan. `waktu_kata.py` menyelaraskan `text` ke audionya (faster-whisper `small`, lokal di CPU), dan hasilnya disimpan di `build/`. Kalau ucapannya tidak cocok, adegannya lebih dari 30 detik, atau modelnya tidak ada, detiknya diperkirakan dari bagian bersuara dan jumlah huruf, dengan peringatan. Cara ini berlaku untuk TTS dan rekaman.
+9. `pada` di `zoom` (1 sampai 3 langkah), `sorot`, dan `stabilo` memulai gerakan saat kata itu diucapkan. `waktu_kata.py` menyelaraskan `text` ke audionya (faster-whisper `small`, lokal di CPU), dan hasilnya disimpan di `build/`. Kalau ucapannya tidak cocok, adegannya lebih dari 30 detik, atau modelnya tidak ada, detiknya diperkirakan dari bagian bersuara dan jumlah huruf, dengan peringatan. Cara ini berlaku untuk TTS dan rekaman.
 
 Area teks yang bebas tombol di TikTok, Reels, dan Shorts sekaligus: y 288 sampai 1248, x 120 sampai 888 (sampai 780 di bawah y 840). Angkanya dari pemeriksa HyperFrames.
 
