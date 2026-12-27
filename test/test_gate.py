@@ -413,6 +413,68 @@ def test_g4_pembuka(p):
     gagal(p, "G4", "kartu kemasan")
 
 
+@pytest.mark.parametrize("ubah,potongan", [
+    ({"zoom": {"x": 0, "y": 0, "w": 9, "h": 9}}, None),  # format lama
+    ({"zoom": [{}, {"pada": "ketik"}, {"pada": "namanya"}]}, None),
+    ({"zoom": [{"pada": "cukup ketik"}]}, None),
+    ({"zoom": [{}, {}]}, "wajib punya pada"),
+    ({"zoom": [{}] * 4}, "1 sampai 3"),
+    ({"zoom": "x"}, "1 sampai 3"),
+    ({"zoom": [{"pada": "tidak ada"}]}, "tidak ada di text"),
+    ({"zoom": [{"pada": "nama"}]}, "tidak ada di text"),  # harus kata utuh
+    ({"zoom": [{"pada": "namanya"}, {"pada": "ketik"}]}, "urutan"),
+    ({"template": "code", "sorot": [1, 2]}, None),
+    ({"template": "code", "sorot": [1, {"baris": 2, "pada": "ketik", "nada": "benar"}]}, None),
+    ({"template": "code", "sorot": [3]}, "di luar baris 1 sampai 2"),
+    ({"template": "code", "baris": [2, 2], "sorot": [1]}, "di luar baris 2 sampai 2"),
+    ({"template": "code", "sorot": 1}, "daftar"),
+    ({"template": "code", "sorot": [1, {"baris": 1}]}, "berbeda-beda"),
+    ({"template": "code", "sorot": [{"baris": 1, "nada": "merah"}]}, "nada"),
+])
+def test_g4_gerak(p, ubah, potongan):
+    s = p.sb["scenes"][1]
+    s.update(ubah)
+    if s["template"] == "code":
+        p.tulis("bukti/a.yml", "a\nb\n")
+        s.update(assets=["bukti/a.yml"], redact=[])
+    p.simpan()
+    lolos(p, "G4") if potongan is None else gagal(p, "G4", potongan)
+
+
+@pytest.mark.parametrize("efek,potongan", [
+    ({"berkas": "bukti/klik.wav", "pada": "ketik"}, None),
+    ({"berkas": "bukti/tidak-ada.wav", "pada": "ketik"}, "tidak-ada.wav"),
+    ({"berkas": "music/pustaka.wav", "pada": "ketik"}, "di dalam bukti/"),
+    ({"berkas": "bukti/klik.wav", "pada": "klik"}, "tidak ada di text"),
+    ({"berkas": "bukti/klik.wav"}, "berkas dan pada"),
+    ([{"berkas": "bukti/klik.wav", "pada": "ketik"}] * 2, "harus satu"),
+])
+def test_g4_efek(p, efek, potongan):
+    p.tulis("bukti/klik.wav", "x")
+    p.tulis("music/pustaka.wav", "x")
+    p.sb["scenes"][1]["efek"] = efek
+    p.simpan()
+    lolos(p, "G4") if potongan is None else gagal(p, "G4", potongan)
+    if potongan is None:
+        p.brief(mode="longform")
+        p.sb["format"] = "longform"
+        p.simpan()
+        gagal(p, "G4", "efek baru tersedia untuk shorts")
+
+
+def test_g4_pada_harus_unik_dan_bersuara(p):
+    p.naskah("Sekarang cukup ketik *namanya*.", "Ketik, lalu ketik lagi.")
+    p.sb["scenes"][1].update(text="Ketik, lalu ketik lagi.", zoom=[{"pada": "ketik"}])
+    p.simpan()
+    gagal(p, "G4", "lebih dari sekali")
+    p.sb["scenes"][1]["zoom"] = [{"pada": "ketik lagi"}]
+    p.simpan()
+    lolos(p, "G4")
+    p.sb["scenes"][1]["suara"] = "tanpa"
+    p.simpan()
+    gagal(p, "G4", "hanya untuk adegan bersuara")
+
+
 @pytest.mark.parametrize("isi", ["{", "[]", '{"scenes": ["x"]}', "{}"])
 def test_g4_storyboard_rusak(p, isi):
     p.tulis("storyboard.json", isi)

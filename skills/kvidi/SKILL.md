@@ -48,7 +48,7 @@ uv run scripts/validate.py videos/<slug>                  # G6, memeriksa out/
 
 Path `scripts/`, `references/`, `assets/`, dan `engine/` relatif terhadap folder skill ini, sedangkan `videos/` ada di folder kerja pemilik. Jalankan perintah dari folder kerja dan tulis path skrip secara absolut: `uv run <folder-skill>/scripts/gate.py cek videos/<slug>`. Hasilnya JSON, dan laporannya ada di `build/gate-report.md`. Opsi tiap skrip ada di `--help`.
 
-Pemasangan sekali saja, sebelum render atau demo: `npm ci --ignore-scripts --prefix <folder-skill>/engine`.
+Pemasangan sekali saja, sebelum render atau demo: `npm ci --ignore-scripts --prefix <folder-skill>/engine`. Adegan dengan `pada` juga mengunduh model pengenal ucapan sekitar 464 MB saat pertama kali dipakai, lalu berjalan tanpa internet.
 
 ## Pilih mode
 

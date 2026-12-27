@@ -59,15 +59,17 @@ def buat(d):
         h.gagal.append("thumbnail: aset harus berkas di bukti/")
     elif isinstance(t.get("redact"), list):
         cek_kotak(d, "thumbnail", aset, t["redact"], h)
+    if t.get("zoom") and not isinstance(t["zoom"], dict):
+        h.gagal.append("thumbnail: zoom harus satu kotak")
     if h.gagal:
         raise Gagal("; ".join(h.gagal))
 
     warna = profil(d, brief)
     font, baris, langkah = tata_teks(teks, PANEL - 100, 600)
     with tempfile.TemporaryDirectory() as tmp:
-        data = siapkan_gambar(d / aset, t["redact"], t.get("zoom"), pathlib.Path(tmp))
+        data = siapkan_gambar(d / aset, t["redact"], [t["zoom"]] if t.get("zoom") else [], pathlib.Path(tmp))
         with Image.open(pathlib.Path(tmp) / data["gambar"]["src"]) as im:
-            if z := data["zoom"]:
+            for z in data["zoom"]:
                 im = im.crop((round(z["x"]), round(z["y"]), round(z["x"] + z["w"]), round(z["y"] + z["h"])))
             foto = ImageOps.fit(im.convert("RGB"), (1280 - PANEL, 720), Image.LANCZOS)
     kanvas = Image.new("RGB", (1280, 720), warna["warna_dasar"])

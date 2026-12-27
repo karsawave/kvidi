@@ -18,7 +18,7 @@ Naskah ditulis untuk diucapkan. Baca dalam hati dengan tempo bicara. Kalau napas
 | `*kata*` | Tekanan | Satu kata penentu dalam kalimat |
 | `[pelan]` | Tempo turun | Bagian yang perlu dicerna |
 
-Di TTS, jeda dan `[pelan]` diteruskan ke mesin suara, sedangkan `*kata*` belum didukung dan hanya berguna untuk rekaman. Penanda tidak tampil di caption. Pakai hanya di titik penting. Kalau setiap kalimat diberi jeda, hasilnya kembali datar.
+Di TTS, jeda dan `[pelan]` diteruskan ke mesin suara, sedangkan `*kata*` belum didukung dan hanya berguna untuk rekaman. Kalau videonya bermusik, musik ikut turun selama jeda minimal 0,6 detik di antara ucapan, jadi `[jeda panjang]` sebelum hasil terdengar benar-benar hening. Penanda tidak tampil di caption. Pakai hanya di titik penting. Kalau setiap kalimat diberi jeda, hasilnya kembali datar.
 
 ```
 Saya kira masalahnya di DNS. [jeda]
@@ -62,4 +62,4 @@ Kalau ada adegan `rekaman`, buat `panduan-rekam.md`: nama file, teks dengan pena
 
 ## Saat mendengar ulang (P1)
 
-Minta pemilik menilai: ada kata yang salah baca, bagian yang datar, jeda yang janggal, atau kalimat yang tidak akan pernah pemilik ucapkan. Claude tidak bisa mendengar audio, jadi jangan menyatakan suaranya sudah enak.
+Minta pemilik menilai: ada kata yang salah baca, bagian yang datar, jeda yang janggal, efek suara yang mengganggu, atau kalimat yang tidak akan pernah pemilik ucapkan. Claude tidak bisa mendengar audio, jadi jangan menyatakan suaranya sudah enak.

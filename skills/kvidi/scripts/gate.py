@@ -32,7 +32,8 @@ REF = pathlib.Path(__file__).resolve().parents[1] / "references"
 KEMASAN = {"title", "chapter-card", "lower-third", "end-card"}
 TEMPLATE3D = {"judul-3d", "alur-3d", "angka-3d"}  # dirender oleh scene3d.py
 SIMULASI = "simulasi-2d"  # dihitung oleh simulasi.py
-TANPA_BUKTI = KEMASAN | TEMPLATE3D | {SIMULASI}
+KUTIPAN, MAKS_KUTIPAN = "kutipan", 160  # huruf
+TANPA_BUKTI = KEMASAN | TEMPLATE3D | {SIMULASI, KUTIPAN}
 CERITA = ("kendala", "hasil", "pendapat")  # tanpa ini naskah bisa ditulis siapa saja
 SUMBER_UANG = {"iklan", "affiliate", "jasa", "produk"}
 MODE = {"shorts", "longform", "demo", "tutorial"}
@@ -267,6 +268,113 @@ def kata(teks):
     return re.findall(r"\w+", re.sub(r"\[[^\]]*\]|<[^>]*>", " ", str(teks or "")).lower())
 
 
+def letak_kata(teks, pada):
+    """Tiap kemunculan `pada` di narasi: (bagian huruf yang sudah lewat, 0 sampai 1, dan apakah tepat setelah jeda)."""
+    teks = re.sub(r"\[jeda[^\]]*\]|<[^>]*pause>", "\n", str(teks or ""))
+    teks = re.sub(r"[ \t]+", " ", re.sub(r"\[[^\]]*\]|<[^>]*>|\*", "", teks)).strip()
+    if not (cari := kata(pada)):
+        return []
+    def huruf(t):
+        return len(t.replace("\n", ""))
+    return [(huruf(teks[:m.start()]) / huruf(teks), teks[:m.start()].rstrip(" ")[-1:] in tuple(".!?,:;\n"))
+            for m in re.finditer(rf"(?<!\w){r'\W+'.join(map(re.escape, cari))}(?!\w)", teks, re.I)]
+
+
+def cek_pada(s, pada):
+    """Return (letaknya di narasi, pesan salah). Salah satunya None."""
+    i = s.get("id")
+    if s.get("suara") not in SUARA:
+        return None, f"{i}: pada hanya untuk adegan bersuara"
+    ada = letak_kata(s.get("text"), pada)
+    if len(ada) == 1:
+        return ada[0][0], None
+    return None, f'{i}: pada "{pada}" ' + ("muncul lebih dari sekali, tulis potongan kalimat yang unik" if ada else "tidak ada di text")
+
+
+def periksa_efek(d, s, mode):
+    i, efek = s.get("id"), s.get("efek")
+    if not efek:
+        return []
+    if mode != "shorts":
+        return [f"{i}: efek baru tersedia untuk shorts"]
+    if not isinstance(efek, dict) or not efek.get("pada"):
+        return [f"{i}: efek harus satu pasangan berkas dan pada"]
+    salah = [] if di_bukti(d, str(efek.get("berkas"))) else [f"{i}: efek {efek.get('berkas')} harus rekaman pemilik di dalam bukti/"]
+    pesan = cek_pada(s, efek["pada"])[1]
+    return salah + ([pesan] if pesan else [])
+
+
+def catatan_kutipan(d, s):
+    """(teks yang tampil, catatan sumbernya) untuk template kutipan. Teksnya selalu dari referensi.md."""
+    url = [f for f in s.get("sumber") or [] if f.startswith(("http://", "https://"))]
+    catatan = dict(baca_referensi(d)).get(url[0], {}) if len(url) == 1 else {}
+    return " ".join(str(s.get("potongan") or catatan.get("kutipan") or "").split()), catatan
+
+
+def di_dalam(cari, isi):
+    """Letak `cari` di `isi`, persis dan tidak terpotong di tengah kata."""
+    return [m.start() for m in re.finditer(rf"(?<!\w){re.escape(cari)}(?!\w)", isi)] if cari else []
+
+
+def periksa_kutipan(d, s, mode, peringatan, izin):
+    i, stabilo = s.get("id"), s.get("stabilo")
+    if mode != "shorts":
+        return [f"{i}: {KUTIPAN} baru tersedia untuk shorts"]
+    if sum(f.startswith(("http://", "https://")) for f in s.get("sumber") or []) != 1:
+        return [f"{i}: {KUTIPAN} butuh tepat satu URL di sumber"]
+    teks, catatan = catatan_kutipan(d, s)
+    if not catatan.get("kutipan"):
+        return []  # sudah ditolak periksa_referensi
+    salah = periksa_teks(f"{teks} | {catatan.get('penerbit')}", f"{i} kutipan", peringatan, izin, persis=True)
+    if kata(s.get("layar")):
+        salah.append(f"{i}: {KUTIPAN} tidak memakai layar, kutipannya sudah menjadi teks layar")
+    if s.get("potongan") and not di_dalam(teks, " ".join(catatan["kutipan"].split())):
+        salah.append(f"{i}: potongan tidak sama persis dengan kutipan di referensi.md")
+    if len(teks) > MAKS_KUTIPAN:
+        salah.append(f"{i}: kutipan {len(teks)} huruf, maksimal {MAKS_KUTIPAN}. Pilih satu bagian utuh di potongan")
+    if stabilo:
+        if not isinstance(stabilo, dict) or len(di_dalam(str(stabilo.get("teks") or ""), teks)) != 1:
+            return [*salah, f"{i}: stabilo butuh teks yang muncul tepat sekali di kutipan yang tampil"]
+        if stabilo.get("pada") and (pesan := cek_pada(s, stabilo["pada"])[1]):
+            salah.append(pesan)
+    return salah
+
+
+def periksa_gerak(d, s):
+    """Isian zoom dan sorot, termasuk kata pemicunya. Jarak waktunya baru diketahui dari audio, di render.py."""
+    i, template, salah, langkah, sorot = s.get("id"), s.get("template"), [], [], []
+    if template == "screenshot-zoom":
+        zoom = s.get("zoom") or []
+        langkah = zoom if isinstance(zoom, list) else [zoom]
+        if len(langkah) > 3 or not all(isinstance(z, dict) for z in langkah):
+            return [f"{i}: zoom harus satu kotak atau daftar 1 sampai 3 kotak"]
+        if any(not z.get("pada") for z in langkah[1:]):
+            salah.append(f"{i}: langkah zoom kedua dan seterusnya wajib punya pada")
+    elif template in {"code", "terminal"} and s.get("sorot"):
+        if not isinstance(s["sorot"], list):
+            return [f"{i}: sorot harus daftar"]
+        sorot = [x if isinstance(x, dict) else {"baris": x} for x in s["sorot"]]
+        nomor, batas = [x.get("baris") for x in sorot], s.get("baris")
+        if not batas and s.get("assets") and di_bukti(d, s["assets"][0]):
+            batas = [1, len(baca(d / s["assets"][0]).splitlines())]
+        if not all(type(n) is int for n in nomor) or len(set(nomor)) < len(nomor):
+            salah.append(f"{i}: sorot harus nomor baris yang berbeda-beda")
+        elif isinstance(batas, list) and len(batas) == 2 and all(type(n) is int for n in batas):
+            salah += [f"{i}: sorot baris {n} di luar baris {batas[0]} sampai {batas[1]}" for n in nomor if not batas[0] <= n <= batas[1]]
+        if any(x.get("nada") not in (None, "salah", "benar") for x in sorot):
+            salah.append(f"{i}: nada harus salah atau benar")
+    letak = []
+    for pada in (x["pada"] for x in langkah + sorot if x.get("pada")):
+        di, pesan = cek_pada(s, pada)
+        if pesan:
+            salah.append(pesan)
+        else:
+            letak.append(di)
+    if langkah and any(b <= a for a, b in zip(letak, letak[1:])):
+        salah.append(f"{i}: urutan langkah zoom berbeda dengan urutan ucapannya")
+    return salah
+
+
 def jaccard(a, b):
     a, b = set(kata(a)), set(kata(b))
     return len(a & b) / len(a | b) if a | b else 0.0
@@ -283,13 +391,14 @@ def daftar_terlarang():
     return kasar, [_rata(f) for f in frasa]
 
 
-def periksa_teks(teks, asal, peringatan=None, diizinkan=()):
-    """Tanda baca, kata kasar, frasa terlarang, dan data pribadi. Isi URL hanya diperiksa untuk data pribadi."""
+def periksa_teks(teks, asal, peringatan=None, diizinkan=(), persis=False):
+    """Tanda baca, kata kasar, frasa terlarang, dan data pribadi. Isi URL hanya diperiksa untuk data pribadi.
+    persis: kutipan orang lain, jadi tanda baca dan gaya bahasanya dibiarkan."""
     # Nilainya sengaja tidak ditampilkan.
     pribadi = [f"{asal}: ada {jenis}, hapus atau tulis di data_diizinkan atas persetujuan pemilik" for jenis in sensor.temukan(teks, diizinkan)]
     teks = re.sub(r"https?://\S+", " ", str(teks or ""))
     gagal = pribadi + [f"{asal}: ada {nama}" for pola, nama in
-             (("\u2014", "em dash"), ("\u2013", "en dash"), (r"\u2026|\.\.\.", "elipsis")) if re.search(pola, teks)]
+             (("\u2014", "em dash"), ("\u2013", "en dash"), (r"\u2026|\.\.\.", "elipsis")) if not persis and re.search(pola, teks)]
     rata = _rata(teks)
     kasar, frasa = daftar_terlarang()
     for k in kasar:
@@ -299,6 +408,8 @@ def periksa_teks(teks, asal, peringatan=None, diizinkan=()):
                     peringatan.append(f'{asal}: kata "{k}" diizinkan lewat brief.yaml')
             else:
                 gagal.append(f'{asal}: kata kasar "{k}"')
+    if persis:
+        return gagal
     # batas kata hanya di depan, supaya "unleash" juga menangkap "unleashed"
     return gagal + [f'{asal}: frasa slop "{f}"' for f in frasa if re.search(rf"(?<!\w){re.escape(f)}", rata)]
 
@@ -537,7 +648,7 @@ def g4(d):
     for n, s in enumerate(scenes):
         i, teks, layar = str(s.get("id")), str(s.get("text") or ""), str(s.get("layar") or "")
         template, suara = str(s.get("template")), s.get("suara")
-        kemasan = template in TANPA_BUKTI  # kartu dan 3D boleh tanpa narasi
+        kemasan = template in TANPA_BUKTI - {KUTIPAN}  # kartu dan 3D boleh tanpa narasi
         for kunci, di_naskah in (("text", "narasi"), ("layar", "layar")):
             if kata(s.get(kunci)) != kata(naskah.get(i, {}).get(di_naskah)):
                 salah(f"{i}: {kunci} berbeda dengan {di_naskah} di naskah yang disetujui")
@@ -560,6 +671,11 @@ def g4(d):
             from scene3d import periksa  # di dalam fungsi: scene3d juga mengimpor gate
             for pesan in periksa(s):
                 salah(pesan)
+
+        h.gagal += periksa_gerak(d, s) + periksa_efek(d, s, mode)
+
+        if template == KUTIPAN:
+            h.gagal += periksa_kutipan(d, s, mode, h.peringatan, izin)
 
         if template == SIMULASI:
             import simulasi  # di dalam fungsi: simulasi juga mengimpor gate
@@ -600,9 +716,9 @@ def g4(d):
         salah("pembuka memakai kartu kemasan, mulai dari bukti atau teks hook")
     if all(str(s.get("template")) in TANPA_BUKTI for s in scenes) and not any(data_ukur):
         salah("semua adegan hanya kemasan, isi utama harus hasil kerja pemilik")
-    teks_saja = sum(str(s.get("template")) in TEMPLATE3D | {"kinetic-text", SIMULASI} for s in scenes) - sum(data_ukur)
+    teks_saja = sum(str(s.get("template")) in TEMPLATE3D | {"kinetic-text", SIMULASI, KUTIPAN} for s in scenes) - sum(data_ukur)
     if mode not in REKAM_APP and teks_saja * 2 > len(scenes):
-        salah(f"{teks_saja} dari {len(scenes)} adegan hanya teks, 3D, atau simulasi, maksimal separuh. Tambah adegan yang memperlihatkan bukti")
+        salah(f"{teks_saja} dari {len(scenes)} adegan hanya teks, kutipan, 3D, atau simulasi, maksimal separuh. Tambah adegan yang memperlihatkan bukti")
     if len(scenes) > 2 and not any("[jeda" in a.get("narasi", "") for a in naskah.values()):
         h.peringatan.append("narasi tanpa satu pun [jeda], kemungkinan terdengar datar")
     return h
