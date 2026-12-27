@@ -5,7 +5,7 @@ This repo is one Agent Skill: `skills/kvidi/`. To make a video, follow its [SKIL
 ## How to work
 
 1. Read [docs/specification.md](docs/specification.md) before writing code.
-2. Propose an architecture plan per phase (data flow, file structure, impact, edge cases). Wait for the word **APPROVED** before writing code.
+2. Write an architecture plan per phase (data flow, file structure, impact, edge cases) as a spec in `_tasks/plan/`, following "Task specs" in [CLAUDE.md](CLAUDE.md). Wait for **ACC SPEC** with its number, for example `ACC SPEC 000`, before writing code.
 3. Finish one phase, including its tests, before starting the next.
 4. Do not delete or skip a failing test. Fix the root cause.
 5. After each phase, give a summary: the technical reasons, then the risks to check by hand.
