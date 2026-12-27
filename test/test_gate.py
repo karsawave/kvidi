@@ -441,6 +441,27 @@ def test_g4_gerak(p, ubah, potongan):
     lolos(p, "G4") if potongan is None else gagal(p, "G4", potongan)
 
 
+@pytest.mark.parametrize("efek,potongan", [
+    ({"berkas": "bukti/klik.wav", "pada": "ketik"}, None),
+    ({"berkas": "bukti/tidak-ada.wav", "pada": "ketik"}, "tidak-ada.wav"),
+    ({"berkas": "music/pustaka.wav", "pada": "ketik"}, "di dalam bukti/"),
+    ({"berkas": "bukti/klik.wav", "pada": "klik"}, "tidak ada di text"),
+    ({"berkas": "bukti/klik.wav"}, "berkas dan pada"),
+    ([{"berkas": "bukti/klik.wav", "pada": "ketik"}] * 2, "harus satu"),
+])
+def test_g4_efek(p, efek, potongan):
+    p.tulis("bukti/klik.wav", "x")
+    p.tulis("music/pustaka.wav", "x")
+    p.sb["scenes"][1]["efek"] = efek
+    p.simpan()
+    lolos(p, "G4") if potongan is None else gagal(p, "G4", potongan)
+    if potongan is None:
+        p.brief(mode="longform")
+        p.sb["format"] = "longform"
+        p.simpan()
+        gagal(p, "G4", "efek baru tersedia untuk shorts")
+
+
 def test_g4_pada_harus_unik_dan_bersuara(p):
     p.naskah("Sekarang cukup ketik *namanya*.", "Ketik, lalu ketik lagi.")
     p.sb["scenes"][1].update(text="Ketik, lalu ketik lagi.", zoom=[{"pada": "ketik"}])

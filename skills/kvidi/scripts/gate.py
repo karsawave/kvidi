@@ -279,6 +279,30 @@ def letak_kata(teks, pada):
             for m in re.finditer(rf"(?<!\w){r'\W+'.join(map(re.escape, cari))}(?!\w)", teks, re.I)]
 
 
+def cek_pada(s, pada):
+    """Return (letaknya di narasi, pesan salah). Salah satunya None."""
+    i = s.get("id")
+    if s.get("suara") not in SUARA:
+        return None, f"{i}: pada hanya untuk adegan bersuara"
+    ada = letak_kata(s.get("text"), pada)
+    if len(ada) == 1:
+        return ada[0][0], None
+    return None, f'{i}: pada "{pada}" ' + ("muncul lebih dari sekali, tulis potongan kalimat yang unik" if ada else "tidak ada di text")
+
+
+def periksa_efek(d, s, mode):
+    i, efek = s.get("id"), s.get("efek")
+    if not efek:
+        return []
+    if mode != "shorts":
+        return [f"{i}: efek baru tersedia untuk shorts"]
+    if not isinstance(efek, dict) or not efek.get("pada"):
+        return [f"{i}: efek harus satu pasangan berkas dan pada"]
+    salah = [] if di_bukti(d, str(efek.get("berkas"))) else [f"{i}: efek {efek.get('berkas')} harus rekaman pemilik di dalam bukti/"]
+    pesan = cek_pada(s, efek["pada"])[1]
+    return salah + ([pesan] if pesan else [])
+
+
 def periksa_gerak(d, s):
     """Isian zoom dan sorot, termasuk kata pemicunya. Jarak waktunya baru diketahui dari audio, di render.py."""
     i, template, salah, langkah, sorot = s.get("id"), s.get("template"), [], [], []
@@ -304,13 +328,11 @@ def periksa_gerak(d, s):
             salah.append(f"{i}: nada harus salah atau benar")
     letak = []
     for pada in (x["pada"] for x in langkah + sorot if x.get("pada")):
-        if s.get("suara") not in SUARA:
-            return salah + [f"{i}: pada hanya untuk adegan bersuara"]
-        ada = letak_kata(s.get("text"), pada)
-        if len(ada) != 1:
-            salah.append(f'{i}: pada "{pada}" ' + ("muncul lebih dari sekali, tulis potongan kalimat yang unik" if ada else "tidak ada di text"))
+        di, pesan = cek_pada(s, pada)
+        if pesan:
+            salah.append(pesan)
         else:
-            letak.append(ada[0][0])
+            letak.append(di)
     if langkah and any(b <= a for a, b in zip(letak, letak[1:])):
         salah.append(f"{i}: urutan langkah zoom berbeda dengan urutan ucapannya")
     return salah
@@ -610,7 +632,7 @@ def g4(d):
             for pesan in periksa(s):
                 salah(pesan)
 
-        h.gagal += periksa_gerak(d, s)
+        h.gagal += periksa_gerak(d, s) + periksa_efek(d, s, mode)
 
         if template == SIMULASI:
             import simulasi  # di dalam fungsi: simulasi juga mengimpor gate

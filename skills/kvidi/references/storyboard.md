@@ -43,6 +43,7 @@
 | `thumbnail` | Di tingkat atas: `{"aset": "bukti/x.png", "teks": "Tanpa nomor port", "redact": [], "aman": true, "zoom": {...}}`. Teks maksimal 4 kata, `zoom` opsional |
 | `zoom` | Bagian gambar yang dibesarkan, dalam piksel gambar asli. Satu kotak, atau daftar 1 sampai 3 kotak yang dilewati berurutan |
 | `pada` | Di kotak `zoom` dan di `sorot`: kata atau potongan kalimat di `text` yang memicu gerakannya. Harus muncul tepat sekali. Wajib untuk kotak `zoom` kedua dan ketiga. Tanpa `pada`, zoom mulai di awal adegan dan sorotan menyala sejak awal |
+| `efek` | Khusus Shorts, opsional, maksimal satu per adegan: `{"berkas": "bukti/klik-kabel.wav", "pada": "colok"}`. Suara asli pemilik yang berbunyi di kata itu, lebih pelan dari ucapan. Hening di awal rekaman dibuang |
 | `jeda_setelah` | 0,1 bersambung, 0,3 normal, 0,6 sampai 1,0 sebelum hasil |
 | `durasi` | Hanya untuk kartu tanpa narasi, dalam detik |
 | `suara` | `rekaman` atau `tts`. `tanpa` hanya untuk mode demo dan tutorial, dan wajib punya `layar` |

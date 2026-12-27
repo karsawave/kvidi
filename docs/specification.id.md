@@ -230,7 +230,7 @@ published.json           video terbit (slug, judul, outline, titik turun retensi
 3. `hyperframes check` wajib tanpa error sebelum render.
 4. Hasil: H.264 yuv420p 30 fps. File ditulis ke nama sementara dan di-rename setelah proses selesai dengan kode 0.
 5. Hanya adegan yang berubah yang dirender ulang saat revisi.
-6. Audio: musik 18 dB di bawah suara, turun saat ada ucapan. Loudness dua tahap (ukur, lalu gain linear, limiter hanya untuk puncak) ke I=-14, TP=-1,5. Output AAC 48 kHz stereo 192 kbps.
+6. Audio: musik 18 dB di bawah suara, turun saat ada ucapan, dan turun 20 dB lagi selama jeda minimal 0,6 detik di antara ucapan. `efek` menambah satu suara asli dari `bukti/` per adegan Shorts sebelum P1, lebih pelan dari ucapan. Loudness dua tahap (ukur, lalu gain linear, limiter hanya untuk puncak) ke I=-14, TP=-1,5. Output AAC 48 kHz stereo 192 kbps.
 7. Caption dibakar, maksimal 2 baris, 24 karakter per baris untuk Shorts dan 42 untuk 16:9. Waktunya mengikuti bagian yang diucapkan dengan mendeteksi jeda di audio.
 8. Sebelum render penuh: 3 still terpadat, lembar cuplikan satu frame per detik, dan pratinjau resolusi rendah bersuara. Gambar yang diam lebih dari 4 detik dilaporkan dari hasil `freezedetect` pada area di atas caption.
 9. `pada` di `zoom` (1 sampai 3 langkah) dan `sorot` memulai gerakan saat kata itu diucapkan. Detiknya diperkirakan dari bagian bersuara dan jumlah huruf, dan menempel ke awal ucapan kalau katanya tepat setelah jeda. Cara ini berlaku untuk TTS dan rekaman.
@@ -371,7 +371,7 @@ Isi `out/`:
 - G5: gambar tanpa `aman: true`, selector redaksi tidak ditemukan di halaman, data pribadi di berkas teks bukti
 - G6: resolusi salah, durasi lebih dari 58 detik, loudness di luar toleransi, thumbnail 2 MB atau lebih, chapter tidak dimulai dari 00:00, caption dengan lebih dari 3 hashtag, URL sumber tidak ada di deskripsi
 - Simulasi: rumus berbahaya ditolak, hasil sesuai teori (parabola, rugi ruang bebas, difusi, antrean M/M/c), rumus tanpa uji, CSV rusak
-- Render: file audio hilang, file audio rusak, aset gambar hilang, ffmpeg gagal di tengah (tidak ada file mp4 parsial yang tersisa), langkah zoom terlalu dekat, gambar baru terlihat setelah katanya diucapkan, gambar diam terdeteksi
+- Render: file audio hilang, file audio rusak, aset gambar hilang, ffmpeg gagal di tengah (tidak ada file mp4 parsial yang tersisa), langkah zoom terlalu dekat, gambar baru terlihat setelah katanya diucapkan, gambar diam terdeteksi, musik tidak naik di jeda panjang, efek rusak, hening, atau lebih panjang dari adegannya
 - Demo: tulisan yang diketik terlihat di versi vertikal (kolom selebar halaman, tulisan panjang, textarea tersembunyi), subtitle di dalam pitanya, elemen tidak ditemukan dalam batas waktu, environment variable kredensial kosong
 - Tutorial: upload dari luar `bukti/`, `bab` tanpa `chapter-card`, lebih dari 300 detik, pilihan yang tidak terpasang
 - Sensor: semua pola dikenali, angka biasa dibiarkan, data yang datang belakangan, iframe dan shadow DOM, kolom dan label, halaman yang membuang penutupnya, data berbeda menghasilkan blur yang sama (juga di teks SVG)

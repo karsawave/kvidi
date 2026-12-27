@@ -6,6 +6,8 @@
 - The preview reports pictures that stay still for more than 4 seconds, measured from the rendered video
 - G4 rejects a `sorot` line outside the lines on screen
 - Numbers in simulations no longer shift sideways while counting
+- Music now drops during long pauses instead of getting louder right before the result. Videos with music need P2 again
+- `efek` plays one real sound from `bukti/` on a chosen word in a Shorts scene. It is part of the audio the owner approves in P1
 - Shorts guide: show the first guess that turned out to be wrong, when it really happened
 
 ## kvidi 0.7.0 · 2026-12-23

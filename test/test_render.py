@@ -141,6 +141,66 @@ def test_durasi_total(r):
         render.audio(r.dir)
 
 
+def volume(f, a, b):
+    """Rata-rata volume detik a sampai b, dalam dB."""
+    db = render.volume_jendela(f, 48000)[round(a / render.LANGKAH):round(b / render.LANGKAH)]
+    return sum(db) / len(db)
+
+
+@pytest.mark.parametrize("keras", [0.1, 0.3, 0.6])
+def test_musik_turun_di_jeda_panjang(tmp_path, keras):
+    (tmp_path / "music").mkdir()
+    suara(tmp_path / "s.wav", [(3, 1), (1, 0), (3, 1)], vol=keras)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=2000:r=48000:d=2", str(tmp_path / "music/m.wav")], check=True)
+    adegan = [{"bagian": [(0.0, 3.0)], "detik": 3.2}, {"bagian": [(0.8, 3.8)], "detik": 3.8}]
+    jeda = render.jeda_panjang(adegan)
+    assert jeda == [(3.0, 4.0)]
+
+    def musik(jeda, nama):  # buang ucapan (300 Hz), sisakan musik (2 kHz)
+        render.campur_musik(tmp_path, tmp_path / "s.wav", "m.wav", tmp_path / nama, jeda)
+        render.ff("-i", tmp_path / nama, "-af", "highpass=f=1500,highpass=f=1500,highpass=f=1500", tmp_path / f"m-{nama}")
+        return tmp_path / f"m-{nama}"
+    lama, baru = musik((), "lama.wav"), musik(jeda, "baru.wav")
+    saat_bicara = volume(baru, 2, 2.8)
+    assert volume(lama, 3.6, 3.85) > saat_bicara + 5  # masalah yang diperbaiki
+    assert all(volume(baru, t, t + 0.1) < saat_bicara for t in (3.2, 3.4, 3.6, 3.8, 3.9, 4.0, 4.1))
+    assert volume(baru, 5, 6) == pytest.approx(volume(lama, 5, 6), abs=0.5)  # setelah jeda sama seperti dulu
+
+
+def test_jeda_panjang():
+    a = {"bagian": [(0.1, 1.0), (1.4, 2.0)], "detik": 2.45}  # jeda pendek dan jeda antar adegan biasa: 0,55 detik
+    assert render.jeda_panjang([a, a]) == []
+    assert render.jeda_panjang([{**a, "detik": 3.0}, a]) == [(2.0, 3.1)]
+    kartu = {"bagian": [], "detik": 2.0}
+    assert render.jeda_panjang([kartu, a, kartu, a, kartu]) == []
+
+
+def test_efek(r):
+    polos = render.susun(r.dir)
+    tanpa = polos["suara"].read_bytes()
+    klik = r.dir / "bukti/klik.wav"
+    suara(klik, [(1, 0), (5, 1)], vol=0.9)  # hening dulu, dan jauh lebih panjang dari adegannya
+    r.sb["scenes"][0]["efek"] = {"berkas": "bukti/klik.wav", "pada": "terus"}
+    r.simpan()
+    info = render.susun(r.dir)
+    e = info["adegan"][0]["efek"]
+    assert e["awal"] == pytest.approx(1, abs=0.05) and e["t"] + e["lama"] == pytest.approx(info["adegan"][0]["detik"])
+    assert info["total"] == polos["total"] and info["sidik"] != polos["sidik"]  # ikut P1
+    # di jeda setelah ucapan hanya efeknya yang terdengar, lebih pelan dari ucapan
+    akhir = info["adegan"][0]["bagian"][-1][1]
+    efek, bicara = volume(info["suara"], akhir + 0.1, akhir + 0.35), volume(info["suara"], akhir - 0.4, akhir)
+    assert -40 < efek < bicara - 3
+    klik.write_bytes(b"rusak")
+    with pytest.raises(gate.Gagal, match="rusak"):
+        render.susun(r.dir)
+    suara(klik, [(1, 0)])
+    with pytest.raises(gate.Gagal, match="hening"):
+        render.susun(r.dir)
+    del r.sb["scenes"][0]["efek"]
+    r.simpan()
+    assert render.susun(r.dir)["suara"].read_bytes() == tanpa
+
+
 def test_kunci_p1_dan_p2(r):
     with pytest.raises(gate.Gagal, match="P1"):
         render.pratinjau(r.dir)
