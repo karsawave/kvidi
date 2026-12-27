@@ -31,7 +31,7 @@ Hapus kalau muncul: stock footage, ikon mengambang, gambar AI hiasan, partikel, 
 
 - Shorts: ada informasi visual baru tiap 2 sampai 4 detik. Gerak tanpa informasi tidak dihitung.
 - Variasikan durasi adegan. Beberapa temuan cepat, lalu tahan satu hasil penting minimal 1,5 detik.
-- Efek suara hanya saat ada aksi di layar.
+- Efek suara hanya saat ada aksi di layar, dan hanya suara asli dari `bukti/` (`efek` di `references/storyboard.md`): klik kabel, kipas yang berhenti, bunyi notifikasi. Paling banyak di 2 atau 3 adegan. Tanpa whoosh di potongan adegan.
 
 ## Penutup
 

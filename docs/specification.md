@@ -99,7 +99,8 @@ The full sources are `references/monetisasi.md`, `references/niche.md`, `referen
 - Every number in the script has a source: an evidence file or a URL. Every URL is recorded in `referensi.md` with publisher, type, date checked, exact quote, and the claim it supports (G3 and G4). AI answers, search pages, and Wikipedia are rejected as sources.
 - On-screen text is at most 6 words (12 for `tutorial` steps) and does not copy the narration. Captions are exempt.
 - The opening has no greeting, logo, or small talk. Only `tutorial` may open with a `chapter-card`.
-- `kinetic-text`, 3D, and `simulasi-2d` scenes are at most half of all scenes, except in `demo` and `tutorial`.
+- `kutipan` text comes from `referensi.md`: one URL per scene, at most 160 characters, an exact match, with the publisher and the date checked on screen. The 6-word limit, punctuation rules, and banned phrases do not apply to it, but personal data and profanity are still checked. Shorts only.
+- `kinetic-text`, `kutipan`, 3D, and `simulasi-2d` scenes are at most half of all scenes, except in `demo` and `tutorial`.
 - A general topic or a list of facts is first turned into something the owner tested, measured, or did. The agent does this; no script checks it.
 
 Warnings (these do not fail the gate): the screen stays still too long, scene durations are uniform, the same template appears 3 times in a row, the template order is identical to one of the last 3 videos in `published.json`, speech is too fast, narration has no pauses, volume is too flat. G3 also warns about the pattern "not X but Y", lists of three, and uniform sentence length.
@@ -132,7 +133,7 @@ skills/kvidi/
     channels.json         example channel profile to copy
     fonts/
     templates/            shorts.html (Phase 3) and kartu.html (Phase 4), containing:
-      title  kinetic-text  screenshot-zoom  code  terminal
+      title  kinetic-text  screenshot-zoom  code  terminal  kutipan
       chapter-card  lower-third  end-card  demo-clip  thumbnail
     blender/              3D templates (Phase 6)
   engine/                 pinned HyperFrames and GSAP versions (Phase 3)
@@ -141,6 +142,7 @@ skills/kvidi/
     validate.py           G6 (Phase 2)
     tts.py                script to audio per scene (Phase 3)
     render.py             storyboard.json to HyperFrames to mp4 (Phase 3)
+    waktu_kata.py         the time of every word in the audio, called by render.py
     thumbnail.py          (Phase 4)
     progress.py           what is left to the monetization target (Phase 4)
     demo_capture.py       demo.yaml to an app recording, demo or tutorial (Phase 5)
@@ -230,9 +232,10 @@ published.json           published videos (slug, title, outline, retention drop 
 3. `hyperframes check` must report no errors before rendering.
 4. Output: H.264 yuv420p at 30 fps. Files are written under a temporary name and renamed after the process ends with code 0.
 5. During revisions, only changed scenes are rendered again.
-6. Audio: music is 18 dB below the voice and drops during speech. Two-pass loudness (measure, then linear gain, limiter only for peaks) to I=-14, TP=-1.5. Output is AAC 48 kHz stereo at 192 kbps.
+6. Audio: music is 18 dB below the voice, drops during speech, and drops another 20 dB during pauses of at least 0.6 seconds between spoken parts. `efek` adds one real sound from `bukti/` per Shorts scene before P1, quieter than the voice. Two-pass loudness (measure, then linear gain, limiter only for peaks) to I=-14, TP=-1.5. Output is AAC 48 kHz stereo at 192 kbps.
 7. Captions are burned in, at most 2 lines, 24 characters per line for Shorts and 42 for 16:9. Their timing follows the spoken parts by detecting pauses in the audio.
-8. Before the full render: the 3 densest stills, a contact sheet with one frame per second, and a low-resolution preview with sound.
+8. Before the full render: the 3 densest stills, a contact sheet with one frame per second, and a low-resolution preview with sound. A picture that stays still for more than 4 seconds is reported, measured with `freezedetect` on the area above the captions.
+9. `pada` in `zoom` (1 to 3 steps), `sorot`, and `stabilo` starts the movement when that word is spoken. `waktu_kata.py` aligns `text` with the audio (faster-whisper `small`, local on the CPU), and the result is stored in `build/`. When the speech does not match, the scene is longer than 30 seconds, or the model is missing, the time is estimated from the spoken parts and the letter count, with a warning. This works for TTS and recordings.
 
 The text area that is free of buttons on TikTok, Reels, and Shorts at once: y 288 to 1248, x 120 to 888 (to 780 below y 840). The numbers come from the HyperFrames checker.
 
@@ -345,6 +348,7 @@ Contents of `out/`:
 - ffmpeg and ffprobe 6+ (Phase 2)
 - `GEMINI_API_KEY` from an environment variable, paid account (Phase 3)
 - Chromium from Playwright (Phase 5)
+- About 464 MB for the speech recognition model, downloaded once from Hugging Face the first time `pada` is used
 - Blender (Phase 6)
 - Runs on the owner's computer (Windows or Linux)
 
@@ -366,11 +370,11 @@ Contents of `out/`:
 - G1: data that passes, data that fails, fail overriding pass, fewer than 10 rows, autocomplete no
 - G2: empty evidence folder
 - G3: status not yet approved, script changed after approval, URL not recorded or incomplete in `referensi.md`, `referensi.md` changed after approval
-- G4: similarity above 0.6, an em dash, en dash, or ellipsis, a profane word, Shorts without related_video, no voice outside `demo` and `tutorial`, a scene without evidence, a number without a source, on-screen text over 6 words (12 for tutorial steps), personal data in the script, more than half of the scenes only text, 3D, or simulation, repeated template order, a gameplay channel using TTS, purpose umum without related_video still passes
+- G4: similarity above 0.6, an em dash, en dash, or ellipsis, a profane word, Shorts without related_video, no voice outside `demo` and `tutorial`, a scene without evidence, a number without a source, on-screen text over 6 words (12 for tutorial steps), personal data in the script, more than half of the scenes only text, 3D, or simulation, `pada` missing from the narration, not unique, or out of order, `sorot` outside the lines, repeated template order, a gameplay channel using TTS, purpose umum without related_video still passes
 - G5: an image without `aman: true`, a redaction selector not found on the page, personal data in an evidence text file
 - G6: wrong resolution, longer than 58 seconds, loudness outside the tolerance, thumbnail of 2 MB or more, chapters not starting at 00:00, a caption with more than 3 hashtags, a source URL missing from the description
 - Simulation: dangerous formulas rejected, results match theory (parabola, free-space loss, diffusion, M/M/c queue), a formula without a test, broken CSV
-- Render: missing audio file, broken audio file, missing image asset, ffmpeg failing midway (no partial mp4 left behind)
+- Render: missing audio file, broken audio file, missing image asset, ffmpeg failing midway (no partial mp4 left behind), zoom steps too close together, the picture changing only after its word is spoken, a still picture detected, music not rising in a long pause, a sound effect that is broken, silent, or longer than its scene
 - Demo: typed text visible in the vertical version (full-width field, long text, hidden textarea), subtitle inside its band, element not found within the time limit, credential environment variable empty
 - Tutorial: upload from outside `bukti/`, `bab` without a `chapter-card`, longer than 300 seconds, an option that does not stay selected
 - Sensor: every pattern found, ordinary numbers left alone, data that arrives late, iframes and shadow DOM, columns and labels, a page that removes the cover, different data giving the same blur (also in SVG text)

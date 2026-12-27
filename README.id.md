@@ -79,6 +79,7 @@ Kalau skill lama `karsawave-video` sudah terpasang, hapus dulu foldernya.
 | Shorts, kartu, demo, dan tutorial | Node.js 22.19+, lalu sekali saja `npm ci --ignore-scripts --prefix <folder-skill>/engine` |
 | Demo dan tutorial | Chromium: `uv run --with playwright==1.66.1 playwright install chromium` |
 | Narasi buatan | `GEMINI_API_KEY` dari akun berbayar. Naskah dan sampel suara Anda dikirim ke Google |
+| Gambar atau suara di kata tertentu (`pada`) | Sekitar 464 MB untuk model pengenal ucapan, diunduh saat pertama dipakai. Audio Anda tetap di komputer Anda |
 | Adegan 3D | Blender 4.2+ |
 
 Dibuat untuk Windows dan Linux.

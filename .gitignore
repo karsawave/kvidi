@@ -12,3 +12,6 @@ node_modules/
 /channels.json
 /published.json
 dist/
+
+# rencana kerja pribadi, lihat "Task specs" di CLAUDE.md
+/_tasks/
