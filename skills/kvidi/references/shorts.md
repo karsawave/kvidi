@@ -7,9 +7,11 @@ Satu Shorts menjawab satu pertanyaan sampai tuntas, lalu memberi alasan untuk me
 | Bagian | Waktu | Isi |
 |---|---|---|
 | Hook | 0 sampai 3 detik | Hasil atau masalah nyata terlihat di layar, bukan hanya diucapkan |
-| Percobaan | sampai sekitar 60% | Apa yang dicoba dan kendalanya |
+| Percobaan | sampai sekitar 60% | Dugaan awal yang ternyata salah, lalu apa yang dicoba dan kendalanya |
 | Hasil | sampai sekitar 90% | Bukti bahwa masalah selesai, ditahan minimal 1,5 detik |
 | Arah | sisanya | Satu kalimat menuju `related_video` yang menyebut isi lanjutannya |
+
+Dugaan awal adalah tebakan yang masuk akal dan diperlihatkan gagal di layar, misalnya "Saya kira DNS" lalu log yang membantahnya. Tulis hanya kalau pemilik benar-benar mengalaminya dan buktinya ada di `bukti/`. Kalau tidak ada, langsung ke percobaan.
 
 Durasi mengikuti isi, maksimal 58 detik.
 

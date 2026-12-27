@@ -58,24 +58,68 @@ def test_redaksi_dibakar_ke_gambar(p, tmp_path):
         asli = Image.new("RGB", (800, 600), "white")
         asli.paste(isi, (10, 10, 60, 30))
         asli.save(p.dir / "bukti/dashboard.png")
-        data = render.siapkan_gambar(p.dir / "bukti/dashboard.png", [{"x": 10, "y": 10, "w": 50, "h": 20}], None, tmp_path)
+        data = render.siapkan_gambar(p.dir / "bukti/dashboard.png", [{"x": 10, "y": 10, "w": 50, "h": 20}], [], tmp_path)
         with Image.open(tmp_path / data["gambar"]["src"]) as im:
             hasil.append(im.convert("RGB"))
     assert hasil[0].tobytes() == hasil[1].tobytes()
     assert len(hasil[0].crop((10, 10, 60, 30)).getcolors()) > 20 and hasil[0].getpixel((200, 200)) == (255, 255, 255)
     with pytest.raises(gate.Gagal, match="zoom"):
-        render.siapkan_gambar(p.dir / "bukti/dashboard.png", [], {"x": 700, "y": 0, "w": 200, "h": 100}, tmp_path)
+        render.siapkan_gambar(p.dir / "bukti/dashboard.png", [], [{"x": 700, "y": 0, "w": 200, "h": 100}], tmp_path)
 
 
 def test_kode_terlalu_panjang(p):
     p.tulis("bukti/a.yml", "\n".join(["x"] * 30))
     s = {"id": "s01", "assets": ["bukti/a.yml"]}
     with pytest.raises(gate.Gagal, match="14 baris"):
-        render.siapkan_kode(p.dir, s)
-    assert len(render.siapkan_kode(p.dir, {**s, "baris": [3, 8], "sorot": [4]})["baris"]) == 6
+        render.siapkan_kode(p.dir, s, {})
+    assert len(render.siapkan_kode(p.dir, {**s, "baris": [3, 8]}, {4: {"t": 0, "nada": None}})["baris"]) == 6
     p.tulis("bukti/a.yml", "x" * 90)
     with pytest.raises(gate.Gagal, match="kolom"):
-        render.siapkan_kode(p.dir, s)
+        render.siapkan_kode(p.dir, s, {})
+    p.tulis("bukti/a.yml", "x" * 40)
+    assert render.siapkan_kode(p.dir, s, {1: {"t": 0, "nada": None}})["ukuran"] == 26
+    with pytest.raises(gate.Gagal, match="maksimal 38"):  # tanda salah dan benar butuh dua kolom
+        render.siapkan_kode(p.dir, s, {1: {"t": 0, "nada": "salah"}})
+
+
+KOTAK = {"x": 0, "y": 0, "w": 100, "h": 100}
+
+
+def test_detik_kata():
+    teks, bagian = "Saya buka log. [jeda] Barisnya *merah* semua.", [(0.1, 1.1), (2.1, 4.1)]
+    assert render.detik_kata(teks, "Barisnya", bagian) == 2.1  # menempel ke awal ucapan setelah jeda
+    assert render.detik_kata(teks, "saya", bagian) == pytest.approx(0.1)
+    assert 2.1 < render.detik_kata(teks, "merah semua", bagian) < 4.1
+    assert render.detik_kata("Saya buka log lama", "log", [(0, 1), (1.3, 2)]) not in (1.3, 0)  # bukan setelah jeda, jadi tidak ditarik
+
+
+def test_waktu_gerak():
+    s = {"id": "s01", "template": "screenshot-zoom", "text": "Buka log. Lihat merah. Sekarang hijau.", "zoom": KOTAK}
+    bagian = [(0.1, 1.1), (1.7, 2.7), (3.3, 4.3)]
+    assert render.waktu_gerak(s, 6, bagian)[0] == [{**KOTAK, "t": 0.5}]  # format lama tidak berubah
+    s["zoom"] = [KOTAK, {**KOTAK, "pada": "Lihat"}, {**KOTAK, "pada": "Sekarang"}]
+    zoom, _, peringatan = render.waktu_gerak(s, 6, bagian)
+    assert [z["t"] for z in zoom] == [0.5, 1.4, 3.0] and peringatan == []
+    assert "kurang dari 1 detik" in render.waktu_gerak(s, 4.5, bagian)[2][0]
+    s["zoom"][1]["pada"] = "log"
+    with pytest.raises(gate.Gagal, match="terlalu dekat"):
+        render.waktu_gerak(s, 6, bagian)
+    kode = {"id": "s01", "template": "code", "text": s["text"], "sorot": [3, {"baris": 4, "pada": "Lihat", "nada": "salah"}]}
+    assert render.waktu_gerak(kode, 6, bagian)[1] == {3: {"t": 0, "nada": None}, 4: {"t": 1.7, "nada": "salah"}}
+
+
+def test_gambar_diam(tmp_path):
+    def video(nama, isi):
+        f = tmp_path / nama
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x0F172A:s=1080x1920:r=30:d=6",
+                        "-f", "lavfi", "-i", "color=c=white:s=36x36:r=30:d=6", "-filter_complex", isi,
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", str(f)], check=True)
+        return {"id": nama[:3], "video": f, "detik": 6.0}
+    # caption berganti tiap detik, gambarnya diam. Lalu satu titik kecil yang bergerak seperti di simulasi
+    diam = video("s01.mp4", "[0][1]overlay=x=300:y='1150+40*mod(floor(t),2)':eval=frame")
+    gerak = video("s02.mp4", "[0][1]overlay=x='200+60*t':y=600:eval=frame")
+    pesan = render.gambar_diam([diam, gerak])
+    assert len(pesan) == 1 and pesan[0].startswith("s01: gambar diam 6.0 detik"), pesan
 
 
 def test_audio_hilang_rusak_hening(r):
@@ -172,3 +216,50 @@ def test_dua_adegan_sampai_lolos_g6(r):
     with pytest.raises(gate.Gagal, match="P2"):
         render.penuh(r.dir)
     assert render.pratinjau(r.dir)["dirender"] == ["s02"]
+
+
+@pytest.mark.render
+def test_gerak_mengikuti_kata(r, tmp_path):
+    """Gambar baru terlihat setelah katanya diucapkan, bukan sebelumnya."""
+    r.naskah("Saya lupa port Jellyfin terus. [jeda]", "Labelnya hilang. [jeda] Lalu saya pasang.")
+    r.naskah("Sekarang cukup ketik *namanya*.", "Merah dulu. Lalu hijau. Akhirnya biru.")
+    r.tulis("bukti/a.yml", "labels:\n  - salah\n  - benar\n")
+    pita = Image.new("RGB", (900, 300))
+    for n, w in enumerate(["red", "lime", "blue"]):
+        pita.paste(w, (n * 300, 0, n * 300 + 300, 300))
+    pita.save(r.dir / "bukti/dashboard.png")
+    suara(r.dir / "audio/s02.wav", [(1.2, 1), (0.6, 0), (1.2, 1), (0.6, 0), (1.5, 1)], vol=0.4)
+    a, b = r.sb["scenes"]
+    a.update(template="code", text="Labelnya hilang. Lalu saya pasang.", assets=["bukti/a.yml"],
+             sorot=[{"baris": 2, "pada": "hilang", "nada": "salah"}, {"baris": 3, "pada": "Lalu", "nada": "benar"}])
+    kotak = [{"x": n * 300, "y": 0, "w": 300, "h": 300} for n in range(3)]
+    b.update(text="Merah dulu. Lalu hijau. Akhirnya biru.", redact=[],
+             zoom=[kotak[0], {**kotak[1], "pada": "Lalu"}, {**kotak[2], "pada": "Akhirnya"}])
+    r.simpan()
+    render.audio(r.dir)
+    gate.setujui_tahap(r.dir, "audio", "pemilik")
+    render.pratinjau(r.dir)
+    info = render.susun(r.dir)
+    kode, zoom = info["adegan"]
+
+    def frame(a, t):
+        f = tmp_path / "f.png"
+        video = next((r.dir / "build/adegan").glob(f"{a['id']}-*.mp4"))
+        render.ff("-ss", f"{t:.3f}", "-i", video, "-frames:v", "1", "-update", "1", f)
+        with Image.open(f) as im:
+            return im.convert("RGB")
+
+    def utama(t):
+        piksel = frame(zoom, t).getpixel((540, 680))
+        return piksel.index(max(piksel))
+
+    t = [z["t"] for z in zoom["zoom"]]
+    assert [utama(x) for x in (t[1] - 0.05, t[1] + 0.75, t[2] - 0.05, t[2] + 0.75)] == [0, 1, 1, 2]
+
+    def ada(im, uji):  # warna tanda di kolom kiri kode
+        return any(uji(*c) for _, c in im.crop((110, 300, 200, 1060)).getcolors(100_000))
+    merah, hijau = (lambda r, g, b: r > 200 and g < 150), (lambda r, g, b: g > 180 and r < 120)
+    awal, kedua = kode["sorot"][2]["t"], kode["sorot"][3]["t"]
+    assert awal < kedua
+    f = [frame(kode, x) for x in (awal - 0.1, awal + 0.3, kedua + 0.3)]
+    assert [(ada(x, merah), ada(x, hijau)) for x in f] == [(False, False), (True, False), (True, True)]

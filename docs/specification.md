@@ -232,7 +232,8 @@ published.json           published videos (slug, title, outline, retention drop 
 5. During revisions, only changed scenes are rendered again.
 6. Audio: music is 18 dB below the voice and drops during speech. Two-pass loudness (measure, then linear gain, limiter only for peaks) to I=-14, TP=-1.5. Output is AAC 48 kHz stereo at 192 kbps.
 7. Captions are burned in, at most 2 lines, 24 characters per line for Shorts and 42 for 16:9. Their timing follows the spoken parts by detecting pauses in the audio.
-8. Before the full render: the 3 densest stills, a contact sheet with one frame per second, and a low-resolution preview with sound.
+8. Before the full render: the 3 densest stills, a contact sheet with one frame per second, and a low-resolution preview with sound. A picture that stays still for more than 4 seconds is reported, measured with `freezedetect` on the area above the captions.
+9. `pada` in `zoom` (1 to 3 steps) and `sorot` starts the movement when that word is spoken. The time is estimated from the spoken parts and the letter count, and snaps to the start of speech when the word comes right after a pause. This works for TTS and recordings.
 
 The text area that is free of buttons on TikTok, Reels, and Shorts at once: y 288 to 1248, x 120 to 888 (to 780 below y 840). The numbers come from the HyperFrames checker.
 
@@ -366,11 +367,11 @@ Contents of `out/`:
 - G1: data that passes, data that fails, fail overriding pass, fewer than 10 rows, autocomplete no
 - G2: empty evidence folder
 - G3: status not yet approved, script changed after approval, URL not recorded or incomplete in `referensi.md`, `referensi.md` changed after approval
-- G4: similarity above 0.6, an em dash, en dash, or ellipsis, a profane word, Shorts without related_video, no voice outside `demo` and `tutorial`, a scene without evidence, a number without a source, on-screen text over 6 words (12 for tutorial steps), personal data in the script, more than half of the scenes only text, 3D, or simulation, repeated template order, a gameplay channel using TTS, purpose umum without related_video still passes
+- G4: similarity above 0.6, an em dash, en dash, or ellipsis, a profane word, Shorts without related_video, no voice outside `demo` and `tutorial`, a scene without evidence, a number without a source, on-screen text over 6 words (12 for tutorial steps), personal data in the script, more than half of the scenes only text, 3D, or simulation, `pada` missing from the narration, not unique, or out of order, `sorot` outside the lines, repeated template order, a gameplay channel using TTS, purpose umum without related_video still passes
 - G5: an image without `aman: true`, a redaction selector not found on the page, personal data in an evidence text file
 - G6: wrong resolution, longer than 58 seconds, loudness outside the tolerance, thumbnail of 2 MB or more, chapters not starting at 00:00, a caption with more than 3 hashtags, a source URL missing from the description
 - Simulation: dangerous formulas rejected, results match theory (parabola, free-space loss, diffusion, M/M/c queue), a formula without a test, broken CSV
-- Render: missing audio file, broken audio file, missing image asset, ffmpeg failing midway (no partial mp4 left behind)
+- Render: missing audio file, broken audio file, missing image asset, ffmpeg failing midway (no partial mp4 left behind), zoom steps too close together, the picture changing only after its word is spoken, a still picture detected
 - Demo: typed text visible in the vertical version (full-width field, long text, hidden textarea), subtitle inside its band, element not found within the time limit, credential environment variable empty
 - Tutorial: upload from outside `bukti/`, `bab` without a `chapter-card`, longer than 300 seconds, an option that does not stay selected
 - Sensor: every pattern found, ordinary numbers left alone, data that arrives late, iframes and shadow DOM, columns and labels, a page that removes the cover, different data giving the same blur (also in SVG text)

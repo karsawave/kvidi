@@ -267,6 +267,55 @@ def kata(teks):
     return re.findall(r"\w+", re.sub(r"\[[^\]]*\]|<[^>]*>", " ", str(teks or "")).lower())
 
 
+def letak_kata(teks, pada):
+    """Tiap kemunculan `pada` di narasi: (bagian huruf yang sudah lewat, 0 sampai 1, dan apakah tepat setelah jeda)."""
+    teks = re.sub(r"\[jeda[^\]]*\]|<[^>]*pause>", "\n", str(teks or ""))
+    teks = re.sub(r"[ \t]+", " ", re.sub(r"\[[^\]]*\]|<[^>]*>|\*", "", teks)).strip()
+    if not (cari := kata(pada)):
+        return []
+    def huruf(t):
+        return len(t.replace("\n", ""))
+    return [(huruf(teks[:m.start()]) / huruf(teks), teks[:m.start()].rstrip(" ")[-1:] in tuple(".!?,:;\n"))
+            for m in re.finditer(rf"(?<!\w){r'\W+'.join(map(re.escape, cari))}(?!\w)", teks, re.I)]
+
+
+def periksa_gerak(d, s):
+    """Isian zoom dan sorot, termasuk kata pemicunya. Jarak waktunya baru diketahui dari audio, di render.py."""
+    i, template, salah, langkah, sorot = s.get("id"), s.get("template"), [], [], []
+    if template == "screenshot-zoom":
+        zoom = s.get("zoom") or []
+        langkah = zoom if isinstance(zoom, list) else [zoom]
+        if len(langkah) > 3 or not all(isinstance(z, dict) for z in langkah):
+            return [f"{i}: zoom harus satu kotak atau daftar 1 sampai 3 kotak"]
+        if any(not z.get("pada") for z in langkah[1:]):
+            salah.append(f"{i}: langkah zoom kedua dan seterusnya wajib punya pada")
+    elif template in {"code", "terminal"} and s.get("sorot"):
+        if not isinstance(s["sorot"], list):
+            return [f"{i}: sorot harus daftar"]
+        sorot = [x if isinstance(x, dict) else {"baris": x} for x in s["sorot"]]
+        nomor, batas = [x.get("baris") for x in sorot], s.get("baris")
+        if not batas and s.get("assets") and di_bukti(d, s["assets"][0]):
+            batas = [1, len(baca(d / s["assets"][0]).splitlines())]
+        if not all(type(n) is int for n in nomor) or len(set(nomor)) < len(nomor):
+            salah.append(f"{i}: sorot harus nomor baris yang berbeda-beda")
+        elif isinstance(batas, list) and len(batas) == 2 and all(type(n) is int for n in batas):
+            salah += [f"{i}: sorot baris {n} di luar baris {batas[0]} sampai {batas[1]}" for n in nomor if not batas[0] <= n <= batas[1]]
+        if any(x.get("nada") not in (None, "salah", "benar") for x in sorot):
+            salah.append(f"{i}: nada harus salah atau benar")
+    letak = []
+    for pada in (x["pada"] for x in langkah + sorot if x.get("pada")):
+        if s.get("suara") not in SUARA:
+            return salah + [f"{i}: pada hanya untuk adegan bersuara"]
+        ada = letak_kata(s.get("text"), pada)
+        if len(ada) != 1:
+            salah.append(f'{i}: pada "{pada}" ' + ("muncul lebih dari sekali, tulis potongan kalimat yang unik" if ada else "tidak ada di text"))
+        else:
+            letak.append(ada[0][0])
+    if langkah and any(b <= a for a, b in zip(letak, letak[1:])):
+        salah.append(f"{i}: urutan langkah zoom berbeda dengan urutan ucapannya")
+    return salah
+
+
 def jaccard(a, b):
     a, b = set(kata(a)), set(kata(b))
     return len(a & b) / len(a | b) if a | b else 0.0
@@ -560,6 +609,8 @@ def g4(d):
             from scene3d import periksa  # di dalam fungsi: scene3d juga mengimpor gate
             for pesan in periksa(s):
                 salah(pesan)
+
+        h.gagal += periksa_gerak(d, s)
 
         if template == SIMULASI:
             import simulasi  # di dalam fungsi: simulasi juga mengimpor gate
