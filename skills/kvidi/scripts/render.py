@@ -16,6 +16,7 @@ Adegan yang tidak berubah diambil dari cache. Kode keluar: 0 berhasil, 1 gagal, 
 """
 import argparse
 import array
+import difflib
 import hashlib
 import json
 import math
@@ -104,7 +105,7 @@ def volume_jendela(f, hz=8000):
             for i in range(0, len(sampel) - n + 1, n)]
 
 
-def siapkan_efek(d, s, detik, bagian):
+def siapkan_efek(d, s, detik, bagian, waktu={}):
     """Mulai tepat di bunyinya (hening di awal rekaman dibuang), lebih pelan dari ucapan, dan tidak lewat dari adegannya."""
     if not (efek := s.get("efek")):
         return None
@@ -115,7 +116,7 @@ def siapkan_efek(d, s, detik, bagian):
     if max(db) < -55:
         raise Gagal(f"{s['id']}: efek {efek['berkas']} hening")
     awal = next(i for i, v in enumerate(db) if v > max(db) - 25) * LANGKAH
-    t = detik_kata(s["text"], efek["pada"], bagian)
+    t = detik_kata(s["text"], efek["pada"], bagian, waktu)
     return {"berkas": f, "awal": awal, "t": t, "lama": min(len(db) * LANGKAH - awal, detik - t), "gain": EFEK_DB - max(db)}
 
 
@@ -163,21 +164,89 @@ def waktu_ucap(bagian, porsi, toleransi=0.7):
     return t, dekat if dekat is not None and abs(dekat - t) < toleransi else None
 
 
-def detik_kata(teks, pada, bagian):
-    """ponytail: perkiraan dari jumlah huruf, tepat kalau katanya diucapkan setelah jeda. Pakai penyelarasan
-    ucapan (forced alignment) kalau melesetnya mengganggu."""
+def dengar(tugas, bahasa):
+    """Kata dan detiknya untuk tiap {"audio", "teks"}, dari waktu_kata.py. None kalau alatnya tidak bisa jalan."""
+    skrip = pathlib.Path(__file__).with_name("waktu_kata.py")
+    try:
+        r = subprocess.run([os.environ.get("UV") or "uv", "run", "--no-project", "--script", str(skrip)],
+                           input=json.dumps({"bahasa": bahasa, "tugas": tugas}).encode(), capture_output=True, timeout=1800,
+                           env=lingkungan() | {"HF_HUB_DISABLE_TELEMETRY": "1"})
+        return json.loads(r.stdout) if r.returncode == 0 else None
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+def daftar_pada(s):
+    zoom = s.get("zoom") or []
+    isi = [*(zoom if isinstance(zoom, list) else [zoom]), *(s.get("sorot") or []), s.get("efek")]
+    return list(dict.fromkeys(x["pada"] for x in isi if isinstance(x, dict) and x.get("pada")))
+
+
+def cocokkan(teks, daftar, terdengar, bagian):
+    """{pada: detik} untuk kata yang dikenali di audio. `terdengar` dan `bagian` memakai awal waktu yang sama."""
+    naskah = kata(teks)
+    audio = [(k, t) for tulisan, t in terdengar for k in kata(tulisan)]
+    pasangan = {b.a + i: audio[b.b + i][1] for b in
+                difflib.SequenceMatcher(None, naskah, [k for k, _ in audio], autojunk=False).get_matching_blocks()
+                for i in range(b.size)}
+    hasil = {}
+    for pada in daftar:
+        cari = kata(pada)
+        n = next((i for i in range(len(naskah)) if naskah[i:i + len(cari)] == cari), None)
+        t = pasangan.get(n)
+        # Kata di tengah hening sebenarnya baru mulai di bagian bersuara berikutnya. Di luar audio berarti salah dengar.
+        mulai = next((a for a, b in bagian if b > t + 0.1), None) if t is not None and t >= 0 else None
+        if mulai is not None:
+            hasil[pada] = max(t, mulai)
+    return hasil
+
+
+def waktu_kata(d, adegan, bahasa):
+    """Isi a["waktu"] = {pada: detik di adegan}. Hasilnya disimpan di build/, supaya sama di ketiga perintah."""
+    tugas = []
+    for a in adegan:
+        a["waktu"] = {}
+        if a["berkas"] and daftar_pada(a["scene"]):
+            teks = re.sub(r"\[[^\]]*\]|<[^>]*>|\*", "", a["scene"]["text"])
+            alat = pathlib.Path(__file__).with_name("waktu_kata.py").read_bytes()
+            sidik = hashlib.sha256(b"|".join([a["berkas"].read_bytes(), teks.encode(), bahasa.encode(), alat])).hexdigest()[:16]
+            tugas.append((a, teks, d / f"build/kata-{sidik}.json"))
+    baru = [t for t in tugas if not t[2].is_file()]
+    if baru:
+        hasil = dengar([{"audio": str(a["berkas"].resolve()), "teks": teks} for a, teks, _ in baru], bahasa)
+        for (_, _, f), isi in zip(baru, hasil or []):
+            f.parent.mkdir(exist_ok=True)
+            sementara = f.with_suffix(".part")
+            sementara.write_text(json.dumps(isi, ensure_ascii=False), encoding="utf-8")
+            os.replace(sementara, f)
+    peringatan = []
+    for a, _, f in tugas:
+        s = a["scene"]
+        isi = json.loads(f.read_text(encoding="utf-8")) if f.is_file() else "tidak bisa dicari di audio (waktu_kata.py gagal, cek internet)"
+        if isinstance(isi, list):
+            a["waktu"] = cocokkan(s["text"], daftar_pada(s), [(k, t - a["awal"]) for k, t in isi], a["bagian"])
+        if lewat := [p for p in daftar_pada(s) if p not in a["waktu"]]:
+            sebab = isi if isinstance(isi, str) else "tidak ditemukan di audio"
+            peringatan.append(f'{a["id"]}: pada "{", ".join(lewat)}" {sebab}, waktunya perkiraan dan bisa meleset 2 detik')
+    return peringatan
+
+
+def detik_kata(teks, pada, bagian, waktu={}):
+    """Dari audionya kalau dikenali. Kalau tidak, perkiraan dari jumlah huruf."""
+    if pada in waktu:
+        return waktu[pada]
     porsi, setelah_jeda = letak_kata(teks, pada)[0]
     t, dekat = waktu_ucap(bagian, porsi, 1.2)  # lebih longgar dari caption, karena katanya pasti setelah jeda
     return dekat if setelah_jeda and dekat is not None else t
 
 
-def waktu_gerak(s, detik, bagian):
+def waktu_gerak(s, detik, bagian, waktu={}):
     """Return (langkah zoom, {nomor baris: sorotan}, peringatan). Tiap langkah dan sorotan punya detik mulai `t`."""
     zoom, sorot, peringatan = [], {}, []
     if s["template"] == "screenshot-zoom" and s.get("zoom"):
         for z in s["zoom"] if isinstance(s["zoom"], list) else [s["zoom"]]:
             # Kamera berangkat sedikit lebih awal, supaya sampai saat katanya diucapkan.
-            t = max(0, detik_kata(s["text"], z["pada"], bagian) - 0.3) if z.get("pada") else min(0.5, detik * 0.2)
+            t = max(0, detik_kata(s["text"], z["pada"], bagian, waktu) - 0.3) if z.get("pada") else min(0.5, detik * 0.2)
             if zoom and t - zoom[-1]["t"] < GERAK:
                 raise Gagal(f"{s['id']}: langkah zoom ke-{len(zoom) + 1} terlalu dekat dengan sebelumnya, beri jarak minimal {GERAK} detik")
             zoom.append({**z, "t": round(t, 3)})
@@ -186,7 +255,7 @@ def waktu_gerak(s, detik, bagian):
     elif s["template"] in {"code", "terminal"}:
         for x in s.get("sorot") or []:
             x = x if isinstance(x, dict) else {"baris": x}
-            t = detik_kata(s["text"], x["pada"], bagian) if x.get("pada") else 0
+            t = detik_kata(s["text"], x["pada"], bagian, waktu) if x.get("pada") else 0
             sorot[x["baris"]] = {"t": round(t, 3), "nada": x.get("nada")}
     return zoom, sorot, peringatan
 
@@ -281,13 +350,16 @@ def susun(d):
         a["detik"] = a["frame"] / FPS
         if s["template"] in scene3d.TEMPLATE3D and a["detik"] > scene3d.MAKS_DETIK:
             raise Gagal(f"{i}: adegan 3D {a['detik']:.1f} detik, maksimal {scene3d.MAKS_DETIK:.0f}. Pecah narasinya jadi dua adegan")
-        a["zoom"], a["sorot"], pesan = waktu_gerak(s, a["detik"], a["bagian"])
+        adegan.append(a)
+    peringatan += waktu_kata(d, adegan, profil(d, brief)["bahasa"])
+    for a in adegan:
+        i, s = a["id"], a["scene"]
+        a["zoom"], a["sorot"], pesan = waktu_gerak(s, a["detik"], a["bagian"], a["waktu"])
         peringatan += pesan
-        a["efek"] = siapkan_efek(d, s, a["detik"], a["bagian"])
+        a["efek"] = siapkan_efek(d, s, a["detik"], a["bagian"], a["waktu"])
         diam = s["template"] in {"code", "kinetic-text", "end-card"} or s["template"] == "screenshot-zoom" and not s.get("zoom")
         if diam and a["detik"] > 5 and not any(x["t"] for x in a["sorot"].values()):
             peringatan.append(f"{i}: layar diam {a['detik']:.0f} detik, pecah adegan, atau tambahkan zoom atau sorot dengan pada")
-        adegan.append(a)
     total = sum(a["detik"] for a in adegan)
     if total > maks:
         raise Gagal(f"total {total:.1f} detik, maksimal {maks}. Potong naskah, jangan percepat suara")

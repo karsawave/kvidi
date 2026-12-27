@@ -141,6 +141,7 @@ skills/kvidi/
     validate.py           G6 (Phase 2)
     tts.py                script to audio per scene (Phase 3)
     render.py             storyboard.json to HyperFrames to mp4 (Phase 3)
+    waktu_kata.py         the time of every word in the audio, called by render.py
     thumbnail.py          (Phase 4)
     progress.py           what is left to the monetization target (Phase 4)
     demo_capture.py       demo.yaml to an app recording, demo or tutorial (Phase 5)
@@ -233,7 +234,7 @@ published.json           published videos (slug, title, outline, retention drop 
 6. Audio: music is 18 dB below the voice, drops during speech, and drops another 20 dB during pauses of at least 0.6 seconds between spoken parts. `efek` adds one real sound from `bukti/` per Shorts scene before P1, quieter than the voice. Two-pass loudness (measure, then linear gain, limiter only for peaks) to I=-14, TP=-1.5. Output is AAC 48 kHz stereo at 192 kbps.
 7. Captions are burned in, at most 2 lines, 24 characters per line for Shorts and 42 for 16:9. Their timing follows the spoken parts by detecting pauses in the audio.
 8. Before the full render: the 3 densest stills, a contact sheet with one frame per second, and a low-resolution preview with sound. A picture that stays still for more than 4 seconds is reported, measured with `freezedetect` on the area above the captions.
-9. `pada` in `zoom` (1 to 3 steps) and `sorot` starts the movement when that word is spoken. The time is estimated from the spoken parts and the letter count, and snaps to the start of speech when the word comes right after a pause. This works for TTS and recordings.
+9. `pada` in `zoom` (1 to 3 steps) and `sorot` starts the movement when that word is spoken. `waktu_kata.py` aligns `text` with the audio (faster-whisper `small`, local on the CPU), and the result is stored in `build/`. When the speech does not match, the scene is longer than 30 seconds, or the model is missing, the time is estimated from the spoken parts and the letter count, with a warning. This works for TTS and recordings.
 
 The text area that is free of buttons on TikTok, Reels, and Shorts at once: y 288 to 1248, x 120 to 888 (to 780 below y 840). The numbers come from the HyperFrames checker.
 
@@ -346,6 +347,7 @@ Contents of `out/`:
 - ffmpeg and ffprobe 6+ (Phase 2)
 - `GEMINI_API_KEY` from an environment variable, paid account (Phase 3)
 - Chromium from Playwright (Phase 5)
+- About 464 MB for the speech recognition model, downloaded once from Hugging Face the first time `pada` is used
 - Blender (Phase 6)
 - Runs on the owner's computer (Windows or Linux)
 
