@@ -30,6 +30,23 @@ uv run --no-project --with pytest --with "pyyaml<7" --with "pillow<14" --with pl
 
 Without `-m "not render"`, the tests also render real videos. That needs `npm ci --ignore-scripts --prefix skills/kvidi/engine`, ffmpeg, and Playwright's Chromium. Run the full version after changing `render.py`, `demo_capture.py`, `scene3d.py`, `simulasi.py`, `sensor.py`, `sensor.js`, or a template, because CI does not render.
 
+## Branches
+
+The same in all seven repos of the family. GitHub keeps two branches: `main` is what users install, `development` is where the work happens.
+
+- Commit on `development`. For a large or risky change, start a short branch from `development`, merge it back, and delete it.
+- Changes reach `main` only through a pull request from `development`, merged when `check` is green. CI may not run on a plain push to `development`, so run the tests before you push.
+- Merge with a merge commit: `gh pr merge --merge`. Squash and rebase create new commits on `main`, and the two branches drift apart. Leave out `--delete-branch`, because `development` stays.
+- Right after the merge, bring `development` up to date:
+
+  ```
+  git switch development && git pull --ff-only
+  git fetch origin && git merge --ff-only origin/main && git push
+  ```
+
+- Never force push `main` or `development`. If `--ff-only` fails, stop and look at the commits that differ.
+- An agent commits, pushes, and merges only when asked.
+
 ## Code style
 
 Write code that a programmer who has never seen this repo can follow.
@@ -50,4 +67,4 @@ Only when asked.
 
 1. Bump the version in `skills/kvidi/SKILL.md` (frontmatter and the "Status alat" section) and `.claude-plugin/plugin.json`.
 2. Rename `## Unreleased` in `CHANGELOG.md` to `## kvidi X.Y.Z · YYYY-MM-DD`.
-3. Commit `Release X.Y.Z`, tag `vX.Y.Z`, then push both. The `release` workflow builds `kvidi.skill` and publishes it.
+3. Commit `Release X.Y.Z` on `development` and bring it to `main` as described in "Branches". Then tag `vX.Y.Z` on `main` and push the tag. The `release` workflow builds `kvidi.skill` and publishes it.
