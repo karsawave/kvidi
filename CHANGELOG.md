@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## kvidi 0.8.1 · 2026-12-31
 - Fixed: `gate.py` did not start on Python 3.11, although the skill supports it. CI now tests on 3.11
 - `SKILL.md` names the license, author, and repository
 - The `kvidi-runner` description puts any caller first, with kwav as an example
