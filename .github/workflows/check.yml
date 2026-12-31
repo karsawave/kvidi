@@ -30,7 +30,7 @@ jobs:
 
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.11"  # the oldest version the skill supports
 
       - name: Validate with skills-ref
         run: |
