@@ -135,6 +135,7 @@ kvidi works on its own. These skills from the same family are optional, and each
 | [kvemo](https://github.com/karsawave/kvemo) | History of audit findings: open, fixed, back again |
 | [kvmap](https://github.com/karsawave/kvmap) | What a change to a function or file can touch |
 | [GuShot](https://github.com/karsawave/gushot) | Screenshots for user guides |
+| [kvarti](https://github.com/karsawave/kvarti) | Articles for a blog or website, with SEO and GEO metadata |
 
 ## Contributing
 
