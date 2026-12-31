@@ -19,6 +19,7 @@ Cocok untuk channel dan topik apa pun. Instruksi, perintah, dan laporannya berba
 - [Pemakaian](#pemakaian)
 - [Dokumentasi](#dokumentasi)
 - [Batasan](#batasan)
+- [Skill terkait](#skill-terkait)
 - [Berkontribusi](#berkontribusi)
 
 ## Yang dihasilkan
@@ -120,6 +121,18 @@ Perubahan tiap versi: [CHANGELOG.md](CHANGELOG.md).
 - Tanpa avatar AI, footage buatan AI, pembuatan musik, atau upload otomatis.
 - Video panjang tidak dirender penuh.
 - Lolos gerbang tidak menjamin lolos monetisasi. YouTube yang memutuskan, dan aturannya berubah. Aturan di skill ini dicek 20 Desember 2026.
+
+## Skill terkait
+
+kvidi bisa dipakai sendiri. Skill lain dari keluarga yang sama ini opsional, masing-masing di repo sendiri:
+
+| Skill | Kegunaan |
+|---|---|
+| [kwav](https://github.com/karsawave/kwav) | Mengaudit seluruh proyek atau satu bidang, lalu menyimpan laporan |
+| [kvgate](https://github.com/karsawave/kvgate) | Verdict atas perubahan sebelum merge atau deploy |
+| [kvemo](https://github.com/karsawave/kvemo) | Riwayat temuan audit: terbuka, diperbaiki, muncul lagi |
+| [kvmap](https://github.com/karsawave/kvmap) | Apa saja yang terkena perubahan sebuah fungsi atau file |
+| [GuShot](https://github.com/karsawave/gushot) | Screenshot untuk buku panduan |
 
 ## Berkontribusi
 

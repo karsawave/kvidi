@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Fixed: `gate.py` did not start on Python 3.11, although the skill supports it. CI now tests on 3.11
+- `SKILL.md` names the license, author, and repository
+- The `kvidi-runner` description puts any caller first, with kwav as an example
+- README: "Related skills" lists the other skills of the family
+
 ## kvidi 0.8.0 · 2026-12-28
 - Pictures can follow the narration: `pada` in `zoom` and `sorot` names the word that starts the movement. It works for TTS and recordings. The time is found in the audio by a local speech recognition model (464 MB, downloaded on first use), with an estimate and a warning when that is not possible
 - `zoom` accepts up to 3 steps in one scene, and `sorot` can mark a line as wrong or right (`nada`) with a color and a sign

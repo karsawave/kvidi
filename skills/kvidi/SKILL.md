@@ -1,9 +1,12 @@
 ---
 name: kvidi
 description: kvidi (Karsa Wave Video). Gunakan skill ini untuk merencanakan, menulis, membuat, atau memeriksa video tentang topik apa pun, untuk channel atau brand mana pun, di YouTube, Shorts, TikTok, Instagram Reels, dan Facebook. Cakupannya naskah, storyboard, narasi TTS atau rekaman, Shorts, paket produksi video panjang, demo dan tutorial aplikasi dari sebuah repo, thumbnail, judul, deskripsi, dan caption sosmed. Cocok untuk channel yang mengejar monetisasi maupun video umum seperti promosi produk, tutorial, dan portofolio. Pakai juga saat pengguna menyebut ide video, hook, retensi, syarat monetisasi YPP, atau meminta "bikin konten dari project ini" tanpa menyebut nama skill. Jangan dipakai untuk stock footage, artikel blog, atau sekadar mengompres dan mengonversi berkas video.
+license: MIT
 compatibility: Butuh uv dan Python 3.11+. Render butuh ffmpeg dan Node.js 22.19+. TTS butuh GEMINI_API_KEY. Demo butuh Chromium Playwright. 3D butuh Blender 4.2+.
 metadata:
   version: "0.8.0"
+  author: karsawave
+  repository: https://github.com/karsawave/kvidi
 ---
 
 # kvidi · Karsa Wave Video

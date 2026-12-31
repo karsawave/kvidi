@@ -19,6 +19,7 @@ It fits any channel or topic. The skill's instructions, commands, and reports ar
 - [Usage](#usage)
 - [Documentation](#documentation)
 - [Limits](#limits)
+- [Related skills](#related-skills)
 - [Contributing](#contributing)
 
 ## What it makes
@@ -122,6 +123,18 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 - No AI avatars, AI footage, music generation, or automatic uploads.
 - Long videos are not rendered in full.
 - Passing the gates does not guarantee monetization. YouTube decides, and its rules change. The rules in the skill were checked on 20 December 2026.
+
+## Related skills
+
+kvidi works on its own. These skills from the same family are optional, and each has its own repo:
+
+| Skill | Use it for |
+|---|---|
+| [kwav](https://github.com/karsawave/kwav) | Audit a whole project or one area, and save a report |
+| [kvgate](https://github.com/karsawave/kvgate) | Verdict on a change before a merge or deploy |
+| [kvemo](https://github.com/karsawave/kvemo) | History of audit findings: open, fixed, back again |
+| [kvmap](https://github.com/karsawave/kvmap) | What a change to a function or file can touch |
+| [GuShot](https://github.com/karsawave/gushot) | Screenshots for user guides |
 
 ## Contributing
 
