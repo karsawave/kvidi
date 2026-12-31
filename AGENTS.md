@@ -13,6 +13,7 @@ This repo is one Agent Skill: `skills/kvidi/`. To make a video, follow its [SKIL
 
 ## Repo rules
 
+- This skill must work on its own and when any agent or skill calls it. kwav is one caller, never a requirement: do not make a step depend on kwav being installed, on its files, or on another skill. Anything from another skill is optional input with a fallback, and the subagent talks about "the caller", not kwav.
 - The skill content is Indonesian, and `SKILL.md` stays under 500 lines. The skill is general: do not write the name of a specific channel, brand, or owner in it.
 - kwav uses `agents/kvidi-runner.md` for `/kwav video`. If its summary format or statuses change, also update "Video delegation" in kwav's SKILL.md. The runner never approves anything itself.
 - `agents/kvidi-editor.md` stays read-only (`Read, Glob, Grep`). A subagent may not be able to start another one, so kwav starts the editor after the runner returns a script.
