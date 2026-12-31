@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- README: "Related skills" lists kvarti, for articles
+
 ## kvidi 0.8.1 · 2026-12-31
 - Fixed: `gate.py` did not start on Python 3.11, although the skill supports it. CI now tests on 3.11
 - `SKILL.md` names the license, author, and repository
