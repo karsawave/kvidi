@@ -276,8 +276,9 @@ def letak_kata(teks, pada):
         return []
     def huruf(t):
         return len(t.replace("\n", ""))
+    frasa = r"\W+".join(map(re.escape, cari))
     return [(huruf(teks[:m.start()]) / huruf(teks), teks[:m.start()].rstrip(" ")[-1:] in tuple(".!?,:;\n"))
-            for m in re.finditer(rf"(?<!\w){r'\W+'.join(map(re.escape, cari))}(?!\w)", teks, re.I)]
+            for m in re.finditer(rf"(?<!\w){frasa}(?!\w)", teks, re.I)]
 
 
 def cek_pada(s, pada):
