@@ -4,7 +4,7 @@ description: kvidi (Karsa Wave Video). Gunakan skill ini untuk merencanakan, men
 license: MIT
 compatibility: Butuh uv dan Python 3.11+. Render butuh ffmpeg dan Node.js 22.19+. TTS butuh GEMINI_API_KEY. Demo butuh Chromium Playwright. 3D butuh Blender 4.2+.
 metadata:
-  version: "0.8.0"
+  version: "0.8.1"
   author: karsawave
   repository: https://github.com/karsawave/kvidi
 ---
@@ -28,7 +28,7 @@ Profil ada di `channels.json`, di folder kerja yang juga berisi `videos/`. Kalau
 
 ## Status alat
 
-Versi 0.8.0 bisa membuat Shorts, paket video panjang, demo dan tutorial aplikasi, dan adegan 3D (`judul-3d`, `alur-3d`, `angka-3d`). Shorts juga bisa memakai `simulasi-2d`: gerak dari rumus, sebaran banyak titik, dan grafik dari rumus atau CSV (`references/simulasi.md`). 3D hanya lewat template itu: isi parameternya di storyboard, jangan menulis kode Blender atau mesin render pengganti.
+Versi 0.8.1 bisa membuat Shorts, paket video panjang, demo dan tutorial aplikasi, dan adegan 3D (`judul-3d`, `alur-3d`, `angka-3d`). Shorts juga bisa memakai `simulasi-2d`: gerak dari rumus, sebaran banyak titik, dan grafik dari rumus atau CSV (`references/simulasi.md`). 3D hanya lewat template itu: isi parameternya di storyboard, jangan menulis kode Blender atau mesin render pengganti.
 
 ```
 uv run scripts/gate.py cek videos/<slug> --sampai G2      # G0 sampai G5, hentikan di gerbang yang dibutuhkan
